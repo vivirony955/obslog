@@ -22,8 +22,10 @@ Implement one by structural typing:
 class CountingSink:
     def __init__(self) -> None:
         self.count = 0
-    def emit(self, record) -> None:      # matches the Sink protocol
+
+    def emit(self, record) -> None:  # matches the Sink protocol
         self.count += 1
+
 
 obslog.configure(sinks=[CountingSink()])
 ```
@@ -42,7 +44,7 @@ loki = "obslog_loki:LokiSink"
 ```python
 from obslog.plugins import discover, Registry
 
-sinks = discover("obslog.sinks")          # {"loki": <class LokiSink>}
+sinks = discover("obslog.sinks")  # {"loki": <class LokiSink>}
 registry = Registry(group="obslog.sinks")
 registry.load_entry_points()
 ```
@@ -54,7 +56,7 @@ registry.load_entry_points()
 ```python
 from obslog.integrations import LoggingSink, ObslogHandler
 
-obslog.configure(sinks=[LoggingSink()])          # obslog -> logging
+obslog.configure(sinks=[LoggingSink()])  # obslog -> logging
 logging.getLogger().addHandler(ObslogHandler())  # logging -> obslog
 ```
 
@@ -63,7 +65,7 @@ logging.getLogger().addHandler(ObslogHandler())  # logging -> obslog
 ```python
 from obslog.integrations import ASGICorrelationMiddleware
 
-app.add_middleware(ASGICorrelationMiddleware)   # request_id/trace_id/execution_id per request
+app.add_middleware(ASGICorrelationMiddleware)  # request_id/trace_id/execution_id per request
 ```
 
 **OpenTelemetry** (`pip install obslog[otel]`):
@@ -71,5 +73,7 @@ app.add_middleware(ASGICorrelationMiddleware)   # request_id/trace_id/execution_
 ```python
 from obslog.integrations.opentelemetry import OTelExporter
 
-obslog.configure(sinks=[OTelExporter()])   # severities are already OTel-aligned, so mapping is lossless
+obslog.configure(
+    sinks=[OTelExporter()]
+)  # severities are already OTel-aligned, so mapping is lossless
 ```

@@ -38,7 +38,7 @@ log = telemetry.get_logger("mylib")
 ## From a file
 
 ```python
-obslog.configure_from_file("observability.yaml")   # or .json
+obslog.configure_from_file("observability.yaml")  # or .json
 ```
 
 ```yaml
@@ -81,9 +81,11 @@ control:
 from obslog.sinks import Pipeline, Stream
 from obslog.processors import Redact, Sample
 
-obslog.configure(sinks=[
-    Pipeline([Redact(["password"]), Sample(0.1)], Stream()),
-])
+obslog.configure(
+    sinks=[
+        Pipeline([Redact(["password"]), Sample(0.1)], Stream()),
+    ]
+)
 ```
 
 Invalid values fail fast with actionable messages — an unknown level lists the valid

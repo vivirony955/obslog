@@ -46,13 +46,13 @@ log = obslog.get_logger(__name__)
 log.info("order.completed", order_id=oid, duration_ms=12)
 log.error("db.query.failed", error=exc, error_code="DB_TIMEOUT", query_id=qid)
 
-log = log.bind(component="checkout", request_id=rid)      # immutable bound context
+log = log.bind(component="checkout", request_id=rid)  # immutable bound context
 
 with obslog.context(execution_id=obslog.new_id(), trace_id=tid):
-    handle_request()                                     # correlation flows automatically
+    handle_request()  # correlation flows automatically
 
 with log.operation("charge_card", phase="payment") as op:
-    op.set(amount=100)                                   # auto duration + error capture
+    op.set(amount=100)  # auto duration + error capture
 ```
 
 ## Project map

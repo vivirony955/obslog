@@ -31,6 +31,7 @@ codes.register("DB_TIMEOUT", category="timeout", retryable=True)
 
 # In a pipeline, validate and annotate records against the registry:
 from obslog.sinks import Pipeline, Stream
+
 obslog.configure(sinks=[Pipeline([CheckCodes(codes, annotate=True)], Stream())])
 ```
 
@@ -40,8 +41,13 @@ A `hint` is application-supplied structured guidance, carried verbatim:
 
 ```python
 from obslog.diagnostics import hint
-log.error("gateway.failed", error=exc, error_code="DB_TIMEOUT",
-          hint=hint(category="timeout", retryable=True))
+
+log.error(
+    "gateway.failed",
+    error=exc,
+    error_code="DB_TIMEOUT",
+    hint=hint(category="timeout", retryable=True),
+)
 ```
 
 ## Diagnostic bundles

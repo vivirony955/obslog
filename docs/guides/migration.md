@@ -51,6 +51,7 @@ log.info("order.completed", order_id=7)
 ```python
 # loguru
 from loguru import logger
+
 logger.bind(order_id=7).info("Order completed")
 
 # obslog

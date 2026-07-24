@@ -32,7 +32,7 @@ that flows across calls and `async` boundaries.
 log = log.bind(component="checkout")
 
 with obslog.context(execution_id=obslog.new_id(), request_id="req-42"):
-    log.info("order.received", order_id=7)   # inherits execution_id + request_id
+    log.info("order.received", order_id=7)  # inherits execution_id + request_id
 ```
 
 ## 4. Scope an operation
@@ -43,7 +43,7 @@ exceptions as structured evidence.
 ```python
 with log.operation("charge_card", phase="authorize") as op:
     op.set(amount=100)
-    charge()   # on error: an ERROR record with the exception + duration is emitted
+    charge()  # on error: an ERROR record with the exception + duration is emitted
 ```
 
 ## 5. Report failures as evidence
@@ -62,6 +62,7 @@ captured as a structured `error` object.
 
 ```python
 from obslog.testing import capture
+
 
 def test_emits_completion():
     with capture() as records:

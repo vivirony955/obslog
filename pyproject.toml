@@ -46,7 +46,9 @@ yaml = ["PyYAML>=6"]
 otel = ["opentelemetry-sdk>=1.20"]
 docs = ["mkdocs-material>=9", "mkdocstrings[python]>=0.25"]
 dev = [
-  "ruff>=0.6",
+  # Pinned to a formatter-stable minor: ruff format output changes across minors, so
+  # this keeps local and CI in lockstep (0.16 formats code blocks inside Markdown).
+  "ruff>=0.16,<0.17",
   "mypy>=1.10",
   "pytest>=8",
   "pytest-cov>=5",
