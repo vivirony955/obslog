@@ -1,0 +1,623 @@
+# obslog — Product Specification (RFC)
+
+> **This document is the source of truth for the `obslog` project.**
+> Every architectural decision, line of implementation, document, test, and future
+> feature MUST trace back to a requirement in this specification. If code and this
+> document disagree, this document wins until it is formally amended. If a need
+> arises that this document does not cover, amend this document *first*, then build.
+
+---
+
+## 0. Document control
+
+| Field | Value |
+|---|---|
+| **Title** | obslog — AI-Native Observability SDK, Product Specification |
+| **Spec version** | 1.0.0-draft.1 |
+| **Status** | Draft — under review |
+| **Type** | RFC / normative product specification |
+| **Target SDK release** | obslog 1.0.0 |
+| **Last updated** | 2026-06-26 |
+| **Supersedes** | — |
+| **Related** | `docs/adr/ADR-0001-architecture.md` (architecture decision); `schemas/obslog.record.schema.json` (the wire contract) |
+
+### 0.1 Requirement language
+
+The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**,
+**SHOULD**, **SHOULD NOT**, **RECOMMENDED**, **MAY**, and **OPTIONAL** are to be
+interpreted as described in RFC 2119 / RFC 8174.
+
+### 0.2 Requirement identifiers and traceability
+
+Every normative statement carries a stable identifier so downstream work can cite
+it (`FR-007`, `NFR-PERF-002`, …). Identifiers are **append-only and immutable**:
+once assigned, an ID is never reused or renumbered. A retired requirement is marked
+`DEPRECATED` but keeps its ID. Pull requests, ADRs, and tests SHOULD reference the
+requirement IDs they satisfy or change.
+
+ID prefixes:
+
+| Prefix | Domain |
+|---|---|
+| `PRIN` | Guiding principle (non-negotiable) |
+| `FR` | Functional requirement |
+| `API` | Public API requirement |
+| `SCHEMA` | Record schema / data contract requirement |
+| `CTX` | Context & correlation requirement |
+| `CFG` | Configuration requirement |
+| `EXT` | Extension point / plugin requirement |
+| `DIAG` | AI-native diagnostics requirement |
+| `NFR-PERF` | Performance non-functional requirement |
+| `NFR-SEC` | Security & privacy non-functional requirement |
+| `NFR-COMPAT` | Compatibility / interop non-functional requirement |
+| `NFR-MAINT` | Maintainability / quality non-functional requirement |
+| `REL` | Packaging & release-engineering requirement |
+| `DOC` | Documentation requirement |
+
+### 0.3 Amendment process
+
+1. Open a change proposal that names the affected requirement IDs.
+2. If the change alters a frozen public contract (any `API-*` or `SCHEMA-*` marked
+   *frozen*), it MUST be accompanied by an ADR and follow the versioning policy in §16.
+3. On acceptance, bump the spec version (semver of the spec itself), update §0,
+   and record the change in §22 (Spec changelog).
+
+---
+
+## 1. Abstract
+
+`obslog` is a domain-agnostic, AI-native observability SDK for Python. Its first
+shipped capability is **structured logging**, but it is architected as an
+observability platform whose data model, pipeline, and extension points extend to
+execution tracing, timelines, metrics, audit events, and diagnostics **without
+breaking changes**.
+
+Traditional logging answers *"what happened?"*. `obslog` is designed so that its
+output answers *"what happened, why, what evidence exists, and how can an external
+AI agent efficiently reconstruct and diagnose the root cause?"* — by emitting
+**stable, machine-readable, correlated evidence** rather than human prose. The SDK
+itself never calls an LLM; it produces the deterministic evidence an LLM (or a
+human) consumes.
+
+---
+
+## 2. Motivation & problem statement
+
+Mature logging libraries optimize for *human-read* output and *string* messages.
+AI-assisted debugging needs the opposite: a stable schema, machine-readable fields,
+explicit correlation across calls and async boundaries, stable error identifiers,
+and deterministic serialization. Existing tools force a choice between developer
+ergonomics (loguru), composability (structlog), ubiquity (stdlib `logging`), and a
+rigorous signal model (OpenTelemetry) — and none treat *AI-consumable evidence* as
+the primary output contract.
+
+`obslog` exists to close that gap: an SDK that is ergonomic for humans, rigorous as
+infrastructure, and **first-class for machine diagnosis**, while remaining strictly
+domain-agnostic so it can be a foundational dependency across unrelated systems.
+
+---
+
+## 3. Product vision & guiding principles
+
+> Vision: *the reference Python SDK for emitting deterministic, AI-consumable
+> evidence about program execution.*
+
+The following principles are **binding constraints** on every decision.
+
+- **PRIN-001 — Architecture over speed of delivery.** Decisions optimize for
+  long-term maintainability, stability, and evolution, never for quick
+  implementation.
+- **PRIN-002 — Strictly domain-agnostic.** The SDK MUST NOT contain knowledge of
+  workflows, governance, LLMs, prompts, agents, APIs, databases, or repositories.
+  Applications *provide* metadata; the SDK *carries and structures* metadata; the
+  SDK MUST NOT *interpret* business semantics.
+- **PRIN-003 — Evidence, not narrative.** Output is structured, stable, and
+  machine-readable first; human readability is a rendering concern at the edge.
+- **PRIN-004 — Stable contracts are sacred.** The public API and the Record schema
+  are treated as expensive to change; they evolve additively under an explicit
+  versioning policy.
+- **PRIN-005 — Pay for what you use.** Disabled telemetry costs approximately
+  nothing; work is gated before it is performed.
+- **PRIN-006 — Composition over inheritance; no required base classes.** Extension
+  happens through small, duck-typed protocols.
+- **PRIN-007 — No hidden global mutable state.** There is at most one *explicit*
+  default provider; isolated providers are always available; nothing reaches into
+  shared mutable singletons by surprise.
+- **PRIN-008 — The SDK never calls an LLM** and never performs network I/O unless an
+  application explicitly configures an exporter that does.
+- **PRIN-009 — Testability is a feature.** The SDK must be trivial to test, and must
+  make its *users'* code trivial to test.
+- **PRIN-010 — Zero required runtime dependencies** for the core (stdlib only).
+  Every integration is optional.
+
+---
+
+## 4. Goals & non-goals
+
+### 4.1 Goals (normative)
+
+- **G-1** Deterministic, machine-readable, correlated evidence as the primary output.
+- **G-2** Best-in-class developer ergonomics for the common case.
+- **G-3** A data model and pipeline that extend to tracing, metrics, audit, and
+  diagnostics without breaking changes.
+- **G-4** First-class testability for the SDK and its users.
+- **G-5** A small, stable, well-specified extension surface that supports an
+  ecosystem of plugins.
+- **G-6** Production-grade performance, security, and supply-chain posture.
+
+### 4.2 Non-goals (normative)
+
+- **NG-1** Not a log aggregator, storage backend, query engine, or UI.
+- **NG-2** Not an LLM client; the SDK never invokes a model (`PRIN-008`).
+- **NG-3** No domain/business semantics in the core (`PRIN-002`).
+- **NG-4** Not a metrics time-series database (metrics, when added, are emitted, not stored).
+- **NG-5** No mandatory global logger and no required dependency-injection framework.
+- **NG-6** Not a configuration management system; configuration is intentionally minimal.
+
+---
+
+## 5. Terminology (glossary)
+
+| Term | Definition |
+|---|---|
+| **Record** | The immutable, typed, schema-versioned unit of evidence emitted by the SDK (a log event today; the base type for future signals). |
+| **Event name** | A stable, dotted, machine-friendly identifier for *what occurred* (e.g. `order.completed`). Not a human sentence. |
+| **Logger** | The thin, immutable front-end (*facade*) that constructs Records and dispatches them. |
+| **Provider (`Telemetry`)** | The object owning configuration, level, resource attributes, and the active sink graph. |
+| **Sink** | A back-end that receives Records (the minimal extension contract). |
+| **Processor** | An ordered, typed transform applied to Records inside a sink (enrich/redact/sample). |
+| **Formatter** | Serializes a Record to bytes/str (JSON, console, logfmt). |
+| **Exporter** | A sink that emits Records to an external system (OTLP, CloudWatch, …). |
+| **Bound context** | Fields attached to a logger immutably via `bind()`. |
+| **Ambient context** | Correlation fields propagated implicitly via `contextvars`. |
+| **Resource** | Attributes describing the emitting entity (service name, version, environment, host, pid). |
+| **Diagnostic bundle** | A correlated, redacted, deterministically-ordered serialization of an execution subtree for AI/human diagnosis. |
+
+---
+
+## 6. Personas & primary use cases
+
+- **P1 — Application engineer.** Wants `get_logger`, structured calls, automatic
+  correlation, zero config to start. (Drives `API-*`, `CFG-*`.)
+- **P2 — Library author.** Needs to emit telemetry without forcing a backend or
+  polluting global state; depends only on the stable API. (Drives `PRIN-007`,
+  `EXT-*`, `NFR-COMPAT-*`.)
+- **P3 — Platform/SRE engineer.** Configures sinks/exporters, redaction, sampling,
+  batching across a fleet via env/files. (Drives `CFG-*`, `EXT-*`, `NFR-PERF-*`.)
+- **P4 — AI diagnostic agent (machine consumer).** Consumes Records and diagnostic
+  bundles against a published schema to reconstruct execution and localize root
+  cause. (Drives `DIAG-*`, `SCHEMA-*`.)
+- **P5 — Plugin author.** Implements a `Sink`/`Exporter`/`ContextExtractor` against
+  the protocols, distributed as a separate package. (Drives `EXT-*`.)
+
+---
+
+## 7. Architecture overview (normative summary)
+
+The selected architecture (full rationale and rejected alternatives in
+`docs/adr/ADR-0001-architecture.md`) is a **typed facade + sink back-end with a
+stable, versioned Record schema**:
+
+```
+ user code
+    │  obslog.get_logger(__name__).info("order.completed", order_id=…)
+    ▼
+┌─────────────┐   builds immutable, typed     ┌──────────────┐
+│   Logger    │ ────────────────────────────► │    Record    │
+│  (facade)   │   (after is_enabled gate)     │ (schema v1)  │
+└─────────────┘                               └──────┬───────┘
+       │ resolves active                              │ dispatched by
+       ▼                                              ▼
+┌─────────────┐        ┌───────────────── Sink ──────────────────┐
+│  Telemetry  │ ─────► │ [Processors: enrich → redact → sample] → │
+│ (provider)  │        │  Formatter → write/Exporter (opt. batch) │
+└─────────────┘        └──────────────────────────────────────────┘
+       ▲
+       │ ambient correlation (contextvars): execution_id / trace_id / …
+```
+
+- **FR-001** The front-end (`Logger`) MUST be immutable and MUST construct a typed
+  `Record`; it MUST check `is_enabled(level)` *before* constructing the Record or
+  evaluating lazy fields (`PRIN-005`).
+- **FR-002** The back-end contract (`Sink`) MUST be minimal and stable so that
+  third parties can implement it without depending on SDK internals (`EXT-*`).
+- **FR-003** The provider (`Telemetry`) MUST own configuration and the sink graph;
+  there MUST be at most one *explicit* default provider, and isolated providers
+  MUST be constructible (`PRIN-007`).
+- **FR-004** Processors MUST be an ordered, typed stage *inside* a sink, never the
+  core architecture, and MUST run redaction before any exporter (`NFR-SEC-002`).
+- **FR-005** Batching/async delivery MUST be an optional sink concern, never part of
+  the core `Sink` contract or the synchronous default path.
+- **FR-006** The same pipeline (Record → Sink → Processor → Formatter/Exporter) MUST
+  be the path for all future signal types; new signals are new `Record` subtypes,
+  not new pipelines.
+
+---
+
+## 8. The Record — data contract (normative)
+
+The Record is the central contract and the most expensive thing to change. It is
+defined normatively here and formally in `schemas/obslog.record.schema.json`.
+
+### 8.1 Field reference
+
+Fields are split into **reserved/well-known** (stable schema; the "semantic
+conventions") and the **open `metadata` namespace** owned by the application.
+
+| Field | Type | Origin | Req. | Notes |
+|---|---|---|---|---|
+| `schema_version` | string | SDK | MUST | e.g. `"1.0"`; governs evolution (§8.3). |
+| `timestamp` | string (RFC3339/ISO-8601, UTC) | auto | MUST | Wall-clock. |
+| `timestamp_monotonic_ns` | int | auto | SHOULD | Monotonic source for ordering/duration. |
+| `event` | string | caller | MUST | Stable dotted name; not a sentence. |
+| `message` | string | caller | MAY | Optional human text; never the join key. |
+| `level` | string enum | caller | MUST | See §9. |
+| `severity_number` | int (1–24) | SDK | MUST | OTel-aligned (§9). |
+| `severity_text` | string | SDK | MUST | Canonical name of the level. |
+| `component` | string | caller | SHOULD | Logical subsystem. |
+| `module` | string | auto | SHOULD | Python module. |
+| `function` | string | auto | SHOULD | Enclosing function/qualname. |
+| `caller` | object `{file,line,function?}` | auto (**opt-in**) | MAY | Stack inspection; off by default for perf (`NFR-PERF-004`). |
+| `execution_id` | string | context | SHOULD | Unit-of-work id; root of the causal tree. |
+| `request_id` | string | context | MAY | Inbound request correlation. |
+| `trace_id` | string | context | MAY | Distributed trace id (OTel-compatible form). |
+| `span_id` | string | context | MAY | Current span/operation id. |
+| `parent_execution` | string | context | MAY | Parent unit-of-work; builds causal chains. |
+| `operation` | string | caller | MAY | From `log.operation(...)` or explicit. |
+| `phase` | string | caller | MAY | Sub-stage of an operation. |
+| `duration_ns` | int | auto | MAY | Set by operation scope. |
+| `error` | object `{type,message,stack?,code?}` | caller | MAY | Structured exception. |
+| `error_code` | string | caller | MAY | **Stable** identifier (§13); primary AI join key. |
+| `tags` | array<string> | caller | MAY | Flat labels for filtering. |
+| `metadata` | object | caller | MAY | Arbitrary app-defined data; the open namespace. |
+| `hint` | object | caller | MAY | App-supplied diagnostic hint; SDK carries it verbatim. |
+| `resource` | object | SDK/config | SHOULD | `service.name`, `service.version`, `deployment.environment`, `host.name`, `process.pid`. |
+
+### 8.2 Schema rules
+
+- **SCHEMA-001 (frozen contract)** The reserved field set, their names, and their
+  types constitute a frozen contract in 1.0. Changes follow §16.
+- **SCHEMA-002** Application-defined data MUST live under `metadata` or `tags`.
+  Business semantics MUST NOT enter the reserved field set (`PRIN-002`).
+- **SCHEMA-003** Reserved field names are namespaced and MUST NOT collide with the
+  `metadata` namespace; the SDK MUST NOT silently overwrite reserved fields with
+  user input.
+- **SCHEMA-004** Records MUST be immutable once constructed.
+- **SCHEMA-005** Serialization MUST be deterministic: stable key ordering and stable
+  encoding for identical inputs (`DIAG-004`).
+- **SCHEMA-006** Unknown reserved fields encountered by a consumer of a *newer*
+  schema MUST be ignorable; producers MUST only add fields additively within a
+  major schema version.
+
+### 8.3 Schema versioning
+
+- **SCHEMA-007** `schema_version` is independent of the SDK package version.
+- **SCHEMA-008** Within a major schema version, only additive changes (new optional
+  fields) are permitted. Removing/renaming/retyping a reserved field, or changing
+  required-ness in a breaking way, requires a major schema version bump and an ADR.
+
+---
+
+## 9. Severity / level model (normative)
+
+- **API-010** The SDK exposes named levels: `TRACE`, `DEBUG`, `INFO`, `WARNING`,
+  `ERROR`, `CRITICAL`.
+- **API-011** Each level maps to an OpenTelemetry-aligned `severity_number` so that
+  future OTel export is lossless and ordering is stable:
+
+  | Level | `severity_number` | OTel band |
+  |---|---|---|
+  | `TRACE` | 1 | TRACE (1–4) |
+  | `DEBUG` | 5 | DEBUG (5–8) |
+  | `INFO` | 9 | INFO (9–12) |
+  | `WARNING` | 13 | WARN (13–16) |
+  | `ERROR` | 17 | ERROR (17–20) |
+  | `CRITICAL` | 21 | FATAL (21–24) |
+
+- **API-012** Level comparison MUST use `severity_number`. The intra-band values are
+  reserved for future fine-grained levels without breaking ordering.
+
+---
+
+## 10. Public API specification (normative)
+
+The full learnable surface is intentionally small. Signatures below are **frozen
+contracts** for 1.0 unless marked *provisional*.
+
+```python
+import obslog
+
+# Acquisition
+log = obslog.get_logger(__name__)                 # API-001 cheap handle to active provider
+
+# Emission (event NAME + fields; NOT a format string)            # API-002
+log.trace(event, /, **fields)
+log.debug(event, /, **fields)
+log.info(event, /, **fields)
+log.warning(event, /, **fields)
+log.error(event, /, *, error=None, error_code=None, **fields)
+log.critical(event, /, *, error=None, error_code=None, **fields)
+log.log(level, event, /, **fields)                # API-003 generic form
+
+# Immutable bound context                                         # API-004
+log = log.bind(**fields)            # returns a new Logger
+log = log.try_unbind(*keys)         # returns a new Logger; no error if absent
+
+# Ambient correlation (contextvars), sync + async                 # API-005
+with obslog.context(execution_id=..., trace_id=..., **fields):
+    ...
+
+# Operation/span scope: auto duration, parent linkage, error capture  # API-006 (provisional surface, stable concept)
+with log.operation(name, *, phase=None, **fields) as op:
+    op.set(**fields)                # attach evidence to the operation
+
+# Lazy fields: evaluated only if the level is enabled             # API-007
+log.debug(event, snapshot=obslog.lazy(lambda: expensive()))
+
+# Id helpers                                                      # API-008
+obslog.new_id()                     # opaque, sortable correlation id
+
+# Configuration (all optional — see §12)                          # API-009
+obslog.configure(level="INFO", sinks=[...], resource={...})
+obslog.configure_from_file(path)
+obslog.configure_from_env()
+
+# Isolated provider — no global state                             # API-013
+t = obslog.Telemetry(level="DEBUG", sinks=[obslog.sinks.Memory()])
+lib_log = t.get_logger("mylib")
+```
+
+Binding API rules:
+
+- **API-014** `bind()` MUST return a new `Logger`; the receiver MUST be unchanged
+  (`PRIN-006`, `PRIN-007`).
+- **API-015** Emission methods MUST NOT raise on serialization/sink failure by
+  default; failures are handled per the resilience policy (`NFR-MAINT-004`).
+- **API-016** There MUST be no "incomplete call" footgun: any emission method call
+  is, by itself, a complete emission.
+- **API-017** Only symbols re-exported from `obslog.__init__` (and documented
+  submodules `obslog.sinks`, `obslog.formats`, `obslog.processors`,
+  `obslog.testing`) are public API; everything else is private and may change.
+- **API-018** All public symbols MUST carry type annotations and docstrings; the
+  package MUST ship `py.typed` (`NFR-COMPAT-004`, `DOC-006`).
+
+---
+
+## 11. Context & correlation model (normative)
+
+- **CTX-001** Ambient context MUST be implemented with `contextvars` so correlation
+  fields propagate across function calls, threads (per-context), and `async`/`await`
+  boundaries without manual threading.
+- **CTX-002** `obslog.context(...)` MUST be a context manager that sets fields on
+  entry and restores the previous state on exit, exception-safe.
+- **CTX-003** Field precedence at Record construction MUST be deterministic and
+  documented: explicit call fields > bound context > ambient context > provider
+  defaults.
+- **CTX-004** `execution_id` and `parent_execution` MUST enable reconstruction of a
+  causal execution tree; entering a nested operation SHOULD set the child
+  `execution_id` and link `parent_execution` automatically.
+- **CTX-005** Context propagation MUST NOT leak between unrelated tasks; each
+  logical unit of work observes only its own and inherited context.
+
+---
+
+## 12. Configuration (normative)
+
+- **CFG-001** The SDK MUST NOT require any configuration file or environment
+  variable to function.
+- **CFG-002** Configuration precedence (highest wins): runtime overrides → env vars
+  → config file → built-in defaults.
+- **CFG-003** The canonical configuration form is a typed Python object/dataclass
+  schema; YAML and JSON loaders MUST deserialize into that same schema (single
+  validation path).
+- **CFG-004** Supported inputs MUST include: Python objects, YAML, JSON, environment
+  variables, and runtime overrides.
+- **CFG-005** Environment variables use the `OBSLOG_` prefix (e.g. `OBSLOG_LEVEL`,
+  `OBSLOG_FORMAT`, `OBSLOG_SINK`, `OBSLOG_REDACT`).
+- **CFG-006 (zero-config default)** With no configuration, the first `get_logger`
+  MUST lazily install a sane default: `INFO` level; console formatter when stderr is
+  a TTY, JSON otherwise; output to stderr.
+- **CFG-007** Invalid configuration MUST fail fast with precise, actionable errors
+  (e.g. an unknown level lists the valid level names).
+- **CFG-008** YAML support MUST be an optional extra (`obslog[yaml]`); core MUST NOT
+  depend on a YAML library (`PRIN-010`).
+
+---
+
+## 13. AI-native diagnostics (normative)
+
+- **DIAG-001 (evidence not narrative)** The SDK MUST favor structured, machine-
+  readable fields over prose (`PRIN-003`).
+- **DIAG-002 (correlation)** Records MUST be correlatable into an execution tree via
+  `execution_id`/`parent_execution`/`trace_id`/`span_id` (`CTX-004`).
+- **DIAG-003 (stable error identifiers)** `error_code` MUST be a stable, namespaced
+  string suitable as a clustering/join key; the SDK MAY support an application-
+  registered code registry for validation but MUST NOT define any codes itself
+  (`PRIN-002`).
+- **DIAG-004 (determinism)** Serialization MUST be deterministic and reproducible
+  given identical inputs and identical resolved context (`SCHEMA-005`).
+- **DIAG-005 (diagnostic hints)** The SDK MUST carry an application-supplied `hint`
+  object verbatim and MUST NOT interpret its contents.
+- **DIAG-006 (diagnostic bundle)** The SDK MUST provide an exporter that serializes a
+  correlated execution subtree into a single, redacted, deterministically-ordered
+  document suitable for handoff to an external AI agent.
+- **DIAG-007 (published contract)** A formal JSON Schema for the Record MUST be
+  published and versioned (`schemas/obslog.record.schema.json`) as the machine
+  contract for consumers.
+- **DIAG-008** The SDK MUST NOT call an LLM or perform diagnosis itself (`PRIN-008`).
+
+---
+
+## 14. Extension points & plugins (normative)
+
+- **EXT-001** Extension points MUST be `typing.Protocol`s requiring no inheritance:
+  `Sink`, `Processor`, `Formatter`, `Exporter`, `ContextExtractor`, `IdGenerator`,
+  `Clock`.
+- **EXT-002** The `Sink` protocol MUST be minimal and stable (conceptually:
+  `emit(record)` plus `is_enabled(level)`/lifecycle as specified at implementation
+  time) so third parties can implement it without SDK internals.
+- **EXT-003** Plugins MUST be able to depend only on the public API layer and MUST
+  NOT require changes to core to be added.
+- **EXT-004** Plugin discovery MUST support Python entry points (groups such as
+  `obslog.sinks`, `obslog.plugins`) and explicit registration.
+- **EXT-005** Integrations (HTTP, CLI, FastAPI, Flask, Django, Celery, OpenTelemetry,
+  CloudWatch, Loki, Elastic, Datadog, Splunk) MUST be implementable as `Exporter`s
+  and/or `ContextExtractor`s without new core APIs.
+- **EXT-006** Plugins are distributed as separate packages; the core repository MUST
+  remain free of integration-specific runtime dependencies (`PRIN-010`).
+- **EXT-007** Injectable `Clock` and `IdGenerator` MUST exist primarily to enable
+  deterministic testing (`NFR-MAINT-003`).
+
+---
+
+## 15. Non-functional requirements
+
+### 15.1 Performance
+
+- **NFR-PERF-001** A disabled log call (level below threshold) MUST short-circuit
+  before constructing a Record or evaluating lazy fields, at near-zero cost.
+- **NFR-PERF-002** `bind()` MUST be cheap and allocate only the delta context.
+- **NFR-PERF-003** The synchronous emit path MUST avoid unnecessary copies; the
+  Record is constructed once and passed by reference to sinks.
+- **NFR-PERF-004** Stack/caller capture MUST be opt-in because of its cost.
+- **NFR-PERF-005** A committed benchmark suite MUST exist and track the enabled-emit
+  and disabled-emit hot paths over time; optimization decisions MUST be
+  measurement-driven (`PRIN-001`).
+- **NFR-PERF-006** High-volume delivery MUST be supported via an optional batching
+  sink without changing the core contract (`FR-005`).
+
+### 15.2 Security & privacy
+
+- **NFR-SEC-001** Redaction MUST be a first-class, ordered processor.
+- **NFR-SEC-002** Redaction MUST run before any formatter/exporter so secrets/PII
+  never reach an external system.
+- **NFR-SEC-003** The SDK MUST NOT use `eval`/`exec` or execute configuration as code.
+- **NFR-SEC-004** Default serialization MUST be safe (no arbitrary object code
+  execution; controlled handling of non-serializable values).
+- **NFR-SEC-005** Releases MUST use PyPI Trusted Publishing (OIDC, no long-lived
+  tokens), signed artifacts/attestations, and a published SBOM (`REL-*`).
+- **NFR-SEC-006** A documented vulnerability-reporting process MUST exist
+  (`SECURITY.md`).
+
+### 15.3 Compatibility & interop
+
+- **NFR-COMPAT-001** Supported Python versions: 3.9 through the current stable
+  release at 1.0; the support policy MUST be documented and CI-enforced.
+- **NFR-COMPAT-002** A bridge to/from the standard library `logging` module MUST be
+  provided so the SDK can adopt existing log streams and vice-versa.
+- **NFR-COMPAT-003** Severity numbers and reserved field names MUST be aligned to
+  OpenTelemetry to make future OTLP export non-breaking.
+- **NFR-COMPAT-004** The package MUST ship `py.typed` and provide complete type
+  information for the public API.
+- **NFR-COMPAT-005** The SDK MUST be safe for library use: importing/using it MUST
+  NOT mutate global state or emit output unless the application opts in.
+
+### 15.4 Maintainability & quality
+
+- **NFR-MAINT-001** Public API and Record schema changes MUST be reviewed as
+  expensive, versioned contracts (§16).
+- **NFR-MAINT-002** The public API MUST pass strict static type checking.
+- **NFR-MAINT-003** A deterministic clock and ID generator MUST be injectable.
+- **NFR-MAINT-004 (resilience)** A sink/exporter failure MUST NOT crash the
+  application by default; failures are isolated and surfaced via a documented
+  error-handling policy, never by raising into user call sites.
+- **NFR-MAINT-005** Test coverage MUST meet a documented threshold enforced in CI.
+
+---
+
+## 16. Versioning & stability (normative)
+
+- **REL-001** The SDK package follows Semantic Versioning.
+- **REL-002** The Record schema is versioned independently via `schema_version`
+  (§8.3).
+- **REL-003** Before 1.0 (0.x) the public API MAY change with clear changelog notes;
+  at 1.0 the public API and reserved schema are frozen and changeable only per
+  SemVer.
+- **REL-004** Deprecations MUST ship with a documented migration path and a
+  deprecation period before removal.
+
+---
+
+## 17. Testing & quality requirements (normative)
+
+- **FR-020** The SDK MUST provide public test helpers in `obslog.testing`:
+  `MemorySink`, a `capture()` context manager, a null sink/logger, and a mock/spy
+  logger.
+- **FR-021** Snapshot testing MUST be supported, with normalization of volatile
+  fields (timestamps, ids) for stable golden comparisons.
+- **FR-022** Deterministic `Clock` and `IdGenerator` injection MUST make Records
+  reproducible in tests (`NFR-MAINT-003`).
+- **FR-023** The test suite MUST include unit, integration, property-based
+  (formatter/processor round-trips; redaction-never-leaks), and benchmark tests.
+
+---
+
+## 18. Packaging, dependencies, documentation, release (normative)
+
+- **REL-010** Build via a standards-based PEP 621 `pyproject.toml`.
+- **REL-011** Core runtime dependencies MUST be empty; integrations are extras or
+  separate packages (`PRIN-010`).
+- **REL-012** CI MUST run lint (Ruff), format check, strict type check, tests with
+  coverage, and benchmarks, across the supported Python matrix and OSes.
+- **REL-013** Release automation MUST publish via Trusted Publishing with signed
+  artifacts and an SBOM (`NFR-SEC-005`).
+- **DOC-001** Documentation MUST follow the Diátaxis structure (tutorial / how-to /
+  reference / explanation).
+- **DOC-002** The doc set MUST include: README, Architecture Guide, Design Decisions
+  (ADR index), Public API reference, Plugin Guide, Configuration Guide, Performance
+  Guide, Migration Guide, Contribution Guide, Release Guide, and an **AI Diagnostic
+  Guide**.
+- **DOC-006** Every public symbol MUST be documented.
+
+---
+
+## 19. Implementation roadmap (traced to requirements)
+
+| Milestone | Scope | Satisfies | Complexity | Key risk |
+|---|---|---|---|---|
+| **M0 — Foundation** | Repo layout, `pyproject`, CI skeleton, ADR-0001, **frozen Record JSON Schema**, this spec | REL-010..012, SCHEMA-*, DOC-002 | Low | Getting the schema right up front |
+| **M1 — Logging MVP** | Levels, context, provider, facade, `bind`, Stream/Null/Memory sinks, JSON/console formatters, zero-config default | FR-001..006, API-001..018, API-010..012, CTX-001..005, CFG-006 | Medium | Hot-path & contextvars correctness |
+| **M2 — Config + ops** | Object/env/file config, redaction & sampling processors, `operation()` with duration + causal linkage | CFG-001..008, FR-004, NFR-SEC-001..002, CTX-004 | Medium | Precedence clarity; async correctness |
+| **M3 — Diagnostics** | Error-code registry hook, hints, diagnostic bundle exporter, snapshot testing, published schema | DIAG-001..008, FR-020..023 | Medium | Deterministic serialization guarantees |
+| **M4 — Performance** | Benchmark suite, batching sink, lazy fields, gating optimization | NFR-PERF-001..006 | Med-High | Avoiding premature optimization |
+| **M5 — Plugins** | Entry-point discovery, stdlib `logging` bridge, FastAPI extractor, OTel exporter | EXT-001..007, NFR-COMPAT-002..003 | Medium | Keeping core unchanged as plugins land |
+| **M6 — 1.0** | Docs site, API freeze, release automation, Trusted Publishing | REL-001..013, DOC-001..006 | Med | Committing to long-term stability |
+
+---
+
+## 20. Risks & mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Record schema lock-in | High | Freeze deliberately in M0; additive-only evolution; `schema_version`; published JSON Schema (`SCHEMA-001/008`). |
+| Hot-path performance regressions | High | Level gating + lazy fields + committed benchmarks (`NFR-PERF-*`). |
+| Global-state misuse | Medium | One explicit default + isolated providers (`PRIN-007`, `FR-003`). |
+| Async/threading correctness | High | `contextvars`-based context with dedicated concurrency tests (`CTX-*`). |
+| Scope creep into domain semantics | High | `PRIN-002` is constitutional; reviews reject domain knowledge in core. |
+| Future OTel migration breakage | Medium | Pre-align severities and field names now (`NFR-COMPAT-003`). |
+| Sink failures crashing apps | High | Failure isolation policy (`NFR-MAINT-004`). |
+
+---
+
+## 21. Open questions
+
+- **OQ-1** *(Resolved, M3.)* The diagnostic bundle has its own published schema
+  (`schemas/obslog.bundle.schema.json`) and its own `bundle_version`, independent of
+  the Record schema.
+- **OQ-2** *(Resolved, 1.0.)* `event` (stable machine name) and `message` (optional
+  human text) stay strictly separate; Serilog-style message templates are not adopted,
+  keeping the machine key unambiguous.
+- **OQ-3** *(Resolved, 1.0.)* Sink failures are isolated per sink and surfaced with a
+  one-line stderr notice; the record is not retried. A configurable error callback
+  remains a possible future *additive* option and is not part of 1.0.
+- **OQ-4** *(Resolved, M1.)* `operation()`'s child-`execution_id` linkage is on by
+  default; a per-call opt-out may be added later if a concrete need arises.
+
+---
+
+## 22. Spec changelog
+
+| Spec version | Date | Change |
+|---|---|---|
+| 1.0.0-draft.1 | 2026-06-26 | Initial RFC derived from the architecture dossier (Phases 1–13). |
+| 1.0.0-draft.2 | 2026-06-27 | Implementation delivered M0–M6 (logging, config, processors, diagnostics, performance, plugins, docs & release engineering). Resolved OQ-1..OQ-4. Public API and Record/bundle schemas ready to freeze at 1.0. |

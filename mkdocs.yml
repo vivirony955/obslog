@@ -1,0 +1,64 @@
+site_name: obslog
+site_description: AI-native, domain-agnostic observability SDK for Python
+repo_url: https://github.com/vivirony955/obslog
+docs_dir: docs
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - toc.follow
+  palette:
+    - scheme: default
+      primary: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            show_source: false
+            show_root_heading: true
+            docstring_style: google
+
+markdown_extensions:
+  - admonition
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Tutorials:
+      - Getting started: tutorials/getting-started.md
+  - Guides:
+      - Configuration: guides/configuration.md
+      - Plugins & Integrations: guides/plugins.md
+      - Performance: guides/performance.md
+      - Migration: guides/migration.md
+  - Explanation:
+      - Architecture: explanation/architecture.md
+      - AI diagnostics: explanation/ai-diagnostics.md
+      - Design decisions:
+          - Overview: adr/README.md
+          - ADR-0001 Architecture: adr/ADR-0001-architecture.md
+  - Reference:
+      - Public API: reference/api.md
+      - API stability: reference/stability.md
+      - Record schema: reference/record-schema.md
+  - Project:
+      - Contributing: contributing.md
+      - Releasing: release.md

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or discussion
+    url: https://github.com/vivirony955/obslog/discussions
+    about: Ask questions and discuss ideas here.
+  - name: Security vulnerability
+    url: https://github.com/vivirony955/obslog/security/advisories/new
+    about: Report vulnerabilities privately (see SECURITY.md).

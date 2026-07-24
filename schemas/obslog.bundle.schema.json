@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://obslog.dev/schemas/obslog.bundle.schema.json",
+  "title": "obslog Diagnostic Bundle",
+  "description": "A correlated, deterministically-ordered execution subtree for AI/human diagnosis. Produced by obslog.diagnostics.build_bundle / BundleSink. See PRODUCT.md section 13 (DIAG-006).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bundle_version", "record_count", "executions", "records"],
+  "properties": {
+    "bundle_version": {
+      "type": "string",
+      "description": "Bundle schema version, independent of the Record schema version.",
+      "examples": ["1.0"]
+    },
+    "record_count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of records in the bundle."
+    },
+    "resource": {
+      "type": ["object", "null"],
+      "description": "Resource attributes for the bundle (defaults to the first record's resource)."
+    },
+    "executions": {
+      "type": "array",
+      "description": "Root execution nodes; a causal tree built from execution_id/parent_execution.",
+      "items": { "$ref": "#/$defs/node" }
+    },
+    "records": {
+      "type": "array",
+      "description": "Flat list of every record, in emission order.",
+      "items": { "$ref": "https://obslog.dev/schemas/obslog.record.schema.json" }
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["execution_id", "parent_execution", "operation", "records", "children"],
+      "properties": {
+        "execution_id": {
+          "type": ["string", "null"],
+          "description": "Execution id this node groups (null for unscoped records)."
+        },
+        "parent_execution": {
+          "type": ["string", "null"],
+          "description": "Parent execution id, if any."
+        },
+        "operation": {
+          "type": ["string", "null"],
+          "description": "Operation name associated with this execution, if any."
+        },
+        "records": {
+          "type": "array",
+          "description": "Records belonging to this execution, in emission order.",
+          "items": { "$ref": "https://obslog.dev/schemas/obslog.record.schema.json" }
+        },
+        "children": {
+          "type": "array",
+          "description": "Child execution nodes.",
+          "items": { "$ref": "#/$defs/node" }
+        }
+      }
+    }
+  }
+}

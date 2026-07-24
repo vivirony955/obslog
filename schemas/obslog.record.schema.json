@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://obslog.dev/schemas/obslog.record.schema.json",
+  "title": "obslog Record",
+  "description": "The immutable unit of evidence emitted by obslog. Reserved/well-known fields form a frozen contract; application data lives under 'metadata' and 'tags'. See PRODUCT.md section 8.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "timestamp",
+    "event",
+    "level",
+    "severity_number",
+    "severity_text"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "Record schema version, independent of the SDK package version (SCHEMA-007).",
+      "examples": ["1.0"]
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC wall-clock time, RFC3339/ISO-8601."
+    },
+    "timestamp_monotonic_ns": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Monotonic clock reading in nanoseconds, for stable ordering and duration math."
+    },
+    "event": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable, dotted, machine-friendly identifier for what occurred (not a human sentence).",
+      "examples": ["order.completed", "db.query.failed"]
+    },
+    "message": {
+      "type": "string",
+      "description": "Optional human-readable text. Never used as a join/correlation key."
+    },
+    "level": {
+      "type": "string",
+      "enum": ["TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+    },
+    "severity_number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 24,
+      "description": "OpenTelemetry-aligned severity number (TRACE=1, DEBUG=5, INFO=9, WARNING=13, ERROR=17, CRITICAL=21)."
+    },
+    "severity_text": {
+      "type": "string",
+      "description": "Canonical text of the level."
+    },
+    "component": {
+      "type": "string",
+      "description": "Logical subsystem the record belongs to."
+    },
+    "module": {
+      "type": "string",
+      "description": "Python module that emitted the record."
+    },
+    "function": {
+      "type": "string",
+      "description": "Enclosing function or qualified name."
+    },
+    "caller": {
+      "type": "object",
+      "description": "Source location. Opt-in because stack inspection is costly (NFR-PERF-004).",
+      "additionalProperties": false,
+      "required": ["file", "line"],
+      "properties": {
+        "file": { "type": "string" },
+        "line": { "type": "integer", "minimum": 0 },
+        "function": { "type": "string" }
+      }
+    },
+    "execution_id": {
+      "type": "string",
+      "description": "Unit-of-work identifier; root of the causal execution tree."
+    },
+    "request_id": {
+      "type": "string",
+      "description": "Inbound request correlation id."
+    },
+    "trace_id": {
+      "type": "string",
+      "description": "Distributed trace id (OpenTelemetry-compatible form)."
+    },
+    "span_id": {
+      "type": "string",
+      "description": "Current span/operation id."
+    },
+    "parent_execution": {
+      "type": "string",
+      "description": "Parent unit-of-work id; links records into causal chains."
+    },
+    "operation": {
+      "type": "string",
+      "description": "Named operation, typically from log.operation(...)."
+    },
+    "phase": {
+      "type": "string",
+      "description": "Sub-stage within an operation."
+    },
+    "duration_ns": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Operation duration in nanoseconds, set by an operation scope."
+    },
+    "error": {
+      "type": "object",
+      "description": "Structured exception evidence.",
+      "additionalProperties": false,
+      "required": ["type", "message"],
+      "properties": {
+        "type": { "type": "string", "description": "Exception class name." },
+        "message": { "type": "string" },
+        "stack": { "type": "string", "description": "Rendered traceback (post-redaction)." },
+        "code": { "type": "string", "description": "Optional stable code (mirrors error_code)." }
+      }
+    },
+    "error_code": {
+      "type": "string",
+      "description": "Stable, namespaced identifier suitable as an AI clustering/join key (DIAG-003). The SDK defines none itself."
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true,
+      "description": "Flat labels for filtering."
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Arbitrary application-defined data. The open namespace; the SDK carries but never interprets it (PRIN-002).",
+      "additionalProperties": true
+    },
+    "hint": {
+      "type": "object",
+      "description": "Application-supplied diagnostic hint, carried verbatim (DIAG-005).",
+      "additionalProperties": true
+    },
+    "resource": {
+      "type": "object",
+      "description": "Attributes describing the emitting entity (OpenTelemetry Resource model).",
+      "additionalProperties": true,
+      "properties": {
+        "service.name": { "type": "string" },
+        "service.version": { "type": "string" },
+        "deployment.environment": { "type": "string" },
+        "host.name": { "type": "string" },
+        "process.pid": { "type": "integer" }
+      }
+    }
+  }
+}

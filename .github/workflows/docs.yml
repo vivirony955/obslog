@@ -1,0 +1,27 @@
+# Documentation build & deploy (DOC-001). Builds strictly on every push/PR and deploys
+# to GitHub Pages from the default branch.
+name: Docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -e ".[docs]"
+      - name: Build (strict)
+        run: mkdocs build --strict
+      - name: Deploy
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: mkdocs gh-deploy --force
