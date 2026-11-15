@@ -13,13 +13,13 @@
 | Field | Value |
 |---|---|
 | **Title** | obslog — AI-Native Observability SDK, Product Specification |
-| **Spec version** | 1.0.0-draft.1 |
+| **Spec version** | 1.0.0-draft.4 |
 | **Status** | Draft — under review |
 | **Type** | RFC / normative product specification |
 | **Target SDK release** | obslog 1.0.0 |
-| **Last updated** | 2026-06-26 |
+| **Last updated** | 2026-11-14 |
 | **Supersedes** | — |
-| **Related** | `docs/adr/ADR-0001-architecture.md` (architecture decision); `schemas/obslog.record.schema.json` (the wire contract) |
+| **Related** | `docs/adr/ADR-0001-architecture.md` (architecture decision); `docs/adr/ADR-0002-root-execution.md`; `docs/adr/ADR-0003-flight-recorder.md`; `docs/adr/ADR-0004-stored-evidence.md`; `docs/adr/ADR-0005-record-construction.md`; `schemas/obslog.record.schema.json` (the wire contract); `schemas/obslog.incident.schema.json` |
 
 ### 0.1 Requirement language
 
@@ -78,6 +78,12 @@ AI agent efficiently reconstruct and diagnose the root cause?"* — by emitting
 **stable, machine-readable, correlated evidence** rather than human prose. The SDK
 itself never calls an LLM; it produces the deterministic evidence an LLM (or a
 human) consumes.
+
+Evidence is only useful if it exists when it is needed and can be handed over. So the
+SDK also keeps the detailed records of each unit of work in bounded memory and, when
+one fails, releases that detail and produces a single self-contained **incident**
+document for it (§13.1) — and it can do the same after the fact, on records that were
+stored (§13.2).
 
 ---
 
@@ -172,6 +178,11 @@ The following principles are **binding constraints** on every decision.
 | **Ambient context** | Correlation fields propagated implicitly via `contextvars`. |
 | **Resource** | Attributes describing the emitting entity (service name, version, environment, host, pid). |
 | **Diagnostic bundle** | A correlated, redacted, deterministically-ordered serialization of an execution subtree for AI/human diagnosis. |
+| **Execution tree** | Every record of one unit of work: a root execution and the scopes nested beneath it, identified by `root_execution` (or by `execution_id` for the root itself). |
+| **Flight recorder** | An optional sink that retains recent records in bounded memory and ships detail only for the execution trees that fail. |
+| **Incident** | The evidence captured for one failure of one execution tree: a single, self-contained document for an external AI agent or a human. |
+| **Capture level** | The provider threshold when a flight recorder is in use: what is built and retained, as opposed to the *live level*, which is what is shipped as it happens. |
+| **Stored records** | Records after they have left the process: JSON lines in a file, a container log, or a log store. |
 
 ---
 
@@ -231,6 +242,13 @@ stable, versioned Record schema**:
 - **FR-006** The same pipeline (Record → Sink → Processor → Formatter/Exporter) MUST
   be the path for all future signal types; new signals are new `Record` subtypes,
   not new pipelines.
+- **FR-007** Sampling MUST decide per execution tree (`CTX-006`), not per record, so
+  that an execution that is kept is kept whole; the verdict MUST be a pure function
+  of the tree's key, so every process reaches the same one. Records that belong to
+  no execution are sampled individually.
+- **FR-008** The SDK MUST provide a file sink that writes one formatted line per
+  record and bounds what it keeps by size-based rotation, so a host without a log
+  collector has a complete, bounded delivery path with no further dependency.
 
 ---
 
@@ -246,7 +264,7 @@ conventions") and the **open `metadata` namespace** owned by the application.
 
 | Field | Type | Origin | Req. | Notes |
 |---|---|---|---|---|
-| `schema_version` | string | SDK | MUST | e.g. `"1.0"`; governs evolution (§8.3). |
+| `schema_version` | string | SDK | MUST | e.g. `"1.1"`; governs evolution (§8.3). |
 | `timestamp` | string (RFC3339/ISO-8601, UTC) | auto | MUST | Wall-clock. |
 | `timestamp_monotonic_ns` | int | auto | SHOULD | Monotonic source for ordering/duration. |
 | `event` | string | caller | MUST | Stable dotted name; not a sentence. |
@@ -263,6 +281,7 @@ conventions") and the **open `metadata` namespace** owned by the application.
 | `trace_id` | string | context | MAY | Distributed trace id (OTel-compatible form). |
 | `span_id` | string | context | MAY | Current span/operation id. |
 | `parent_execution` | string | context | MAY | Parent unit-of-work; builds causal chains. |
+| `root_execution` | string | context | MAY | Root of the causal tree (`CTX-006`); absent when the record's own execution is the root. *Added in schema 1.1.* |
 | `operation` | string | caller | MAY | From `log.operation(...)` or explicit. |
 | `phase` | string | caller | MAY | Sub-stage of an operation. |
 | `duration_ns` | int | auto | MAY | Set by operation scope. |
@@ -288,6 +307,9 @@ conventions") and the **open `metadata` namespace** owned by the application.
 - **SCHEMA-006** Unknown reserved fields encountered by a consumer of a *newer*
   schema MUST be ignorable; producers MUST only add fields additively within a
   major schema version.
+- **SCHEMA-009** Schema version 1.1 adds the optional reserved field
+  `root_execution` (additive under `SCHEMA-008`; ADR-0002). A consumer written
+  against 1.0 ignores it (`SCHEMA-006`).
 
 ### 8.3 Schema versioning
 
@@ -365,6 +387,13 @@ obslog.configure_from_env()
 # Isolated provider — no global state                             # API-013
 t = obslog.Telemetry(level="DEBUG", sinks=[obslog.sinks.Memory()])
 lib_log = t.get_logger("mylib")
+
+# Lifecycle: deliver what sinks hold; release what they own       # API-020
+obslog.flush()
+obslog.shutdown()
+
+# Carry ambient context into a worker thread                     # CTX-007
+executor.submit(obslog.propagate(work), *args)
 ```
 
 Binding API rules:
@@ -377,9 +406,20 @@ Binding API rules:
   is, by itself, a complete emission.
 - **API-017** Only symbols re-exported from `obslog.__init__` (and documented
   submodules `obslog.sinks`, `obslog.formats`, `obslog.processors`,
-  `obslog.testing`) are public API; everything else is private and may change.
+  `obslog.diagnostics`, `obslog.testing`, `obslog.integrations`, `obslog.plugins`)
+  are public API; everything else is private and may change.
 - **API-018** All public symbols MUST carry type annotations and docstrings; the
   package MUST ship `py.typed` (`NFR-COMPAT-004`, `DOC-006`).
+- **API-019** An emission method MUST NOT raise because of what it was given. A lazy
+  field whose evaluation fails is recorded as a marker naming the failure; an
+  `error` that is not an exception is still recorded (a mapping keeps the keys the
+  schema defines and its other keys move to `metadata` as `error.<key>`; any other
+  value becomes the message), so that every emitted record conforms to the
+  published schema (`SCHEMA-001`).
+- **API-020** A provider MUST offer `flush()` (deliver what its sinks are holding)
+  and `shutdown()` (flush, then release what they own), both safe to repeat, and the
+  module MUST offer the same for the default provider without creating one
+  (`NFR-MAINT-006`).
 
 ---
 
@@ -398,6 +438,19 @@ Binding API rules:
   `execution_id` and link `parent_execution` automatically.
 - **CTX-005** Context propagation MUST NOT leak between unrelated tasks; each
   logical unit of work observes only its own and inherited context.
+- **CTX-006** A record emitted inside a nested execution scope MUST carry
+  `root_execution`, the `execution_id` of the root of its causal tree, so that
+  every record of a unit of work can be grouped from any single record without
+  following parent links. A record whose own execution is the root MUST omit it;
+  the group key of a record is therefore `root_execution` if present, otherwise
+  `execution_id`. `operation()` MUST maintain it automatically; an application
+  linking executions by hand MAY supply it. (Parent links alone cannot do this: a
+  scope that has not emitted yet is invisible, so the tree is not connected until
+  that scope completes.)
+- **CTX-007** A new thread starts with an empty ambient context (`CTX-005`). The SDK
+  MUST provide a way to carry the submitter's context into work handed to another
+  thread (`obslog.propagate`), giving each invocation its own copy so that what the
+  worker binds does not leak back.
 
 ---
 
@@ -421,6 +474,18 @@ Binding API rules:
   (e.g. an unknown level lists the valid level names).
 - **CFG-008** YAML support MUST be an optional extra (`obslog[yaml]`); core MUST NOT
   depend on a YAML library (`PRIN-010`).
+- **CFG-009** Configuration files and environment variables MUST be able to enable
+  the flight recorder (§13.1) without code: `capture_level` (what is built and
+  retained; at or below `level`, which remains what is shipped as emitted) and
+  `incident_dir` (a directory receiving one incident document per failure), with
+  `OBSLOG_CAPTURE_LEVEL` and `OBSLOG_INCIDENT_DIR`. Combining either with sampling
+  (`sample_rate`) MUST be rejected (`CFG-007`), because sampling would discard the
+  evidence the recorder retains.
+- **CFG-010** Configuration files and environment variables MUST also be able to
+  select the file sink (`sink: file`, `path`, `max_bytes`, `backups`), to mask
+  recognizable credential shapes (`redact_secrets`), and to record source locations
+  (`capture_caller`), each with an `OBSLOG_*` variable. A `path` without the file
+  sink, or the file sink without a `path`, MUST be rejected (`CFG-007`).
 
 ---
 
@@ -446,6 +511,76 @@ Binding API rules:
   contract for consumers.
 - **DIAG-008** The SDK MUST NOT call an LLM or perform diagnosis itself (`PRIN-008`).
 
+### 13.1 Flight recorder and incidents
+
+Detailed evidence is what localizes a root cause, and it is what production systems
+cannot afford to ship continuously. The flight recorder keeps that evidence in
+memory and ships it only for the executions that fail (rationale and rejected
+alternatives: ADR-0003).
+
+- **DIAG-009 (flight recorder)** The SDK MUST provide an optional sink that retains
+  recent records in bounded memory, grouped by execution tree (`CTX-006`), and
+  forwards to its downstream sink only records at or above a configured *live*
+  level. It MUST NOT alter the `Sink` contract (`FR-005`) or the records it handles
+  (`SCHEMA-004`).
+- **DIAG-010 (tail-triggered release)** When a record satisfies the recorder's
+  *trigger*, the recorder MUST forward downstream the retained, not-yet-forwarded
+  records of that record's execution tree, in emission order, ahead of the trigger
+  record, and MUST forward no record more than once. It SHOULD then forward every
+  record of that tree as emitted for a bounded window.
+- **DIAG-011 (incident document)** On a trigger the recorder MUST be able to hand
+  application-supplied handlers a single, deterministic, self-contained document for
+  the execution tree, whose schema is published and versioned independently
+  (`schemas/obslog.incident.schema.json`). The document MUST contain each record
+  once, a causal outline that refers to records by index and states whether each
+  scope had completed, and the index of the triggering record. A scope's status is
+  derived from its completion record: the record of that execution whose `event`
+  equals its `operation` and which carries `duration_ns`. The document MUST be
+  delivered when the incident triggers, so that the evidence does not depend on the
+  process surviving; when records may still follow, it MUST be delivered again in
+  final form, under the same identifier, once the execution tree has settled.
+- **DIAG-012 (bounded and honest)** Retained memory MUST be bounded by
+  configuration, in total and per execution tree. Incident production MUST be
+  coalesced per execution tree, de-duplicated per fingerprint, and rate limited
+  globally, so that a failure storm cannot amplify itself. Evidence dropped by any
+  of these limits MUST be counted and reported in the incident (`truncated`,
+  `suppressed`) and by the recorder; it MUST NOT be dropped silently.
+- **DIAG-013 (domain-agnostic triggers)** The default trigger and the default
+  fingerprint MUST depend only on reserved Record fields (severity, `event`,
+  `error_code`, `error.type`). Applications MAY supply their own predicate and
+  fingerprint; the SDK MUST NOT interpret application data to decide what is an
+  incident (`PRIN-002`).
+- **DIAG-014 (isolation)** A failing incident handler, trigger predicate, or
+  fingerprint function MUST NOT affect the live path nor raise into a call site
+  (`NFR-MAINT-004`), and an incident MUST still be delivered when the downstream
+  sink fails. The recorder performs no I/O itself, and incident handling never
+  involves a model (`PRIN-008`).
+
+### 13.2 Stored evidence
+
+Evidence outlives the process that emitted it. The analysis the SDK runs live MUST
+also be available on records that have been stored (rationale: ADR-0004).
+
+- **FR-030 (reading)** The SDK MUST be able to rebuild Records from their serialized
+  form, accepting any record of schema major version 1 and ignoring reserved fields
+  it does not know (`SCHEMA-006`), and to read a stream of JSON lines while
+  tolerating what real log streams contain: blank lines, lines from other programs,
+  a collector's prefix or wrapper. A strict mode MUST name the offending line.
+- **FR-031 (offline incidents)** The SDK MUST be able to replay stored records
+  through the flight recorder's analysis and return every incident in its final
+  form, deterministically: the same input MUST give the same documents. Records of
+  different processes MUST be replayed separately.
+- **FR-032 (summary)** The SDK MUST be able to summarize stored records: counts by
+  level, event and `error_code`, and the execution trees that failed.
+- **FR-033 (command line)** `FR-030..032` MUST be usable from a command line
+  (`python -m obslog`), reading files or standard input, with no dependency beyond
+  the standard library.
+- **DIAG-015 (evidence benchmark)** The repository MUST contain a deterministic
+  benchmark that injects faults with known causes and asserts that each incident
+  contains the record that reveals its cause, and how its size compares with the
+  logs it replaces. The benchmark MUST NOT require a model; a hook MAY let a user
+  put the same evidence to an agent of their own (`PRIN-008`).
+
 ---
 
 ## 14. Extension points & plugins (normative)
@@ -467,6 +602,14 @@ Binding API rules:
   remain free of integration-specific runtime dependencies (`PRIN-010`).
 - **EXT-007** Injectable `Clock` and `IdGenerator` MUST exist primarily to enable
   deterministic testing (`NFR-MAINT-003`).
+- **EXT-008 (OpenTelemetry)** The OpenTelemetry exporter MUST export a record under
+  its trace and span when the record's ids are W3C ids, and the integration MUST be
+  able to stamp records with the ids of the active OpenTelemetry span. obslog does
+  not create spans or propagate context between services.
+- **EXT-009 (ASGI)** The ASGI middleware MUST accept a W3C `traceparent` header, MUST
+  bound and sanitize the identifiers it takes from request headers before they
+  reach a record, and MUST be able to scope each request as an operation, so the
+  request is a root execution with an explicit end (`DIAG-011`).
 
 ---
 
@@ -485,6 +628,13 @@ Binding API rules:
   measurement-driven (`PRIN-001`).
 - **NFR-PERF-006** High-volume delivery MUST be supported via an optional batching
   sink without changing the core contract (`FR-005`).
+- **NFR-PERF-007** The flight recorder's work per record MUST be independent of the
+  amount of retained evidence, a trigger's work MUST be proportional to its own
+  execution tree, and both MUST be covered by the committed benchmarks
+  (`NFR-PERF-005`).
+- **NFR-PERF-008** Building a record MUST cost in proportion to the fields that are
+  set, not to the number of fields the schema defines, and a processor that changes
+  nothing MUST pass the record on without copying it (rationale: ADR-0005).
 
 ### 15.2 Security & privacy
 
@@ -498,6 +648,13 @@ Binding API rules:
   tokens), signed artifacts/attestations, and a published SBOM (`REL-*`).
 - **NFR-SEC-006** A documented vulnerability-reporting process MUST exist
   (`SECURITY.md`).
+- **NFR-SEC-007** Redaction MUST cover where secrets actually escape, not only
+  values stored under a denylisted key: the same keys where they appear inside text
+  as `key=value` or `"key": "value"`, and any pattern the application supplies, in
+  `message`, `error.message`, `error.stack`, `tags` and every string in `metadata`
+  and `hint`. A set of patterns for credential shapes recognizable without knowing
+  the application MUST be available and MUST be opt-in. The documentation MUST state
+  that redaction is best effort and what it cannot recognize.
 
 ### 15.3 Compatibility & interop
 
@@ -522,6 +679,12 @@ Binding API rules:
   application by default; failures are isolated and surfaced via a documented
   error-handling policy, never by raising into user call sites.
 - **NFR-MAINT-005** Test coverage MUST meet a documented threshold enforced in CI.
+- **NFR-MAINT-006 (failure policy and lifecycle)** One sink failing MUST NOT keep a
+  record from the others, including when sinks are composed behind processors. The
+  default notice of a failing sink MUST be rate limited and MUST report how many
+  failures it stands for; an application MUST be able to replace it with a callback
+  that receives the sink, the exception and the record. Replacing a provider's sinks
+  MUST flush the ones being replaced.
 
 ---
 
@@ -582,6 +745,9 @@ Binding API rules:
 | **M4 — Performance** | Benchmark suite, batching sink, lazy fields, gating optimization | NFR-PERF-001..006 | Med-High | Avoiding premature optimization |
 | **M5 — Plugins** | Entry-point discovery, stdlib `logging` bridge, FastAPI extractor, OTel exporter | EXT-001..007, NFR-COMPAT-002..003 | Medium | Keeping core unchanged as plugins land |
 | **M6 — 1.0** | Docs site, API freeze, release automation, Trusted Publishing | REL-001..013, DOC-001..006 | Med | Committing to long-term stability |
+| **M7 — Incident evidence** | `root_execution`, flight recorder, incident document, recorder configuration, strict deterministic serialization | CTX-006, SCHEMA-009, DIAG-009..014, CFG-009, NFR-PERF-007 | Medium | Bounded memory and storm safety under load |
+| **M8 — Usable evidence** | Stored-record reader, offline incidents and the command line; redaction inside text; cheaper record construction; lifecycle and failure policy; file sink; OpenTelemetry and ASGI trace context; thread propagation; caller capture; evidence benchmark | FR-007..008, FR-030..033, API-019..020, CTX-007, CFG-010, DIAG-015, EXT-008..009, NFR-PERF-008, NFR-SEC-007, NFR-MAINT-006 | Medium | Keeping the hot path fast while it does more |
+| *Planned* | Structured error evidence (cause chain, frames, a stack fingerprint); an agent-facing server over stored incidents; outbound trace-context propagation; a bounded, non-blocking delivery queue | — | — | Scope: each is a product decision, not a gap in the above |
 
 ---
 
@@ -596,6 +762,9 @@ Binding API rules:
 | Scope creep into domain semantics | High | `PRIN-002` is constitutional; reviews reject domain knowledge in core. |
 | Future OTel migration breakage | Medium | Pre-align severities and field names now (`NFR-COMPAT-003`). |
 | Sink failures crashing apps | High | Failure isolation policy (`NFR-MAINT-004`). |
+| Retained evidence exhausting memory | High | Total and per-tree bounds with least-recently-active eviction (`DIAG-012`). |
+| Diagnostics amplifying a failure storm | High | Coalescing, de-duplication and a global rate limit on incidents (`DIAG-012`). |
+| Secrets leaving the process in an incident | High | Processors run in front of the recorder, so retained evidence is already redacted (`NFR-SEC-002`). |
 
 ---
 
@@ -607,11 +776,22 @@ Binding API rules:
 - **OQ-2** *(Resolved, 1.0.)* `event` (stable machine name) and `message` (optional
   human text) stay strictly separate; Serilog-style message templates are not adopted,
   keeping the machine key unambiguous.
-- **OQ-3** *(Resolved, 1.0.)* Sink failures are isolated per sink and surfaced with a
-  one-line stderr notice; the record is not retried. A configurable error callback
-  remains a possible future *additive* option and is not part of 1.0.
+- **OQ-3** *(Resolved, 1.0; extended in M8.)* Sink failures are isolated per sink and
+  surfaced with a rate-limited stderr notice; the record is not retried. An
+  application may replace the notice with an `on_error` callback
+  (`NFR-MAINT-006`).
 - **OQ-4** *(Resolved, M1.)* `operation()`'s child-`execution_id` linkage is on by
   default; a per-call opt-out may be added later if a concrete need arises.
+- **OQ-5** *(Resolved, M8.)* An execution tree rooted by
+  `obslog.context(execution_id=...)` has no completion record, so an incident on it
+  settles only when the `linger` window has passed (`DIAG-011`).
+  `ASGICorrelationMiddleware(access_log=True)` scopes each request as an operation,
+  so the incident settles when the request ends. It is opt-in because it adds one
+  record per request (`EXT-009`).
+- **OQ-6** *(Open.)* Should the `error` object gain structured fields — a cause
+  chain, frames, a fingerprint of the stack — so that failures can be clustered when
+  the application supplied no `error_code`? It would be a second additive change to
+  the Record schema (1.2).
 
 ---
 
@@ -621,3 +801,5 @@ Binding API rules:
 |---|---|---|
 | 1.0.0-draft.1 | 2026-06-26 | Initial RFC derived from the architecture dossier (Phases 1–13). |
 | 1.0.0-draft.2 | 2026-06-27 | Implementation delivered M0–M6 (logging, config, processors, diagnostics, performance, plugins, docs & release engineering). Resolved OQ-1..OQ-4. Public API and Record/bundle schemas ready to freeze at 1.0. |
+| 1.0.0-draft.3 | 2026-11-12 | M7 incident evidence. Added `CTX-006` and `SCHEMA-009` (`root_execution`; Record schema 1.1, additive; ADR-0002); §13.1 `DIAG-009..014` (flight recorder and incident document; ADR-0003); `CFG-009`; `NFR-PERF-007`. `API-017` now names every documented public submodule. Opened OQ-5. |
+| 1.0.0-draft.4 | 2026-11-14 | M8 usable evidence. Added `FR-007` (sampling per execution tree), `FR-008` (file sink), §13.2 `FR-030..033` and `DIAG-015` (stored evidence, the command line, the evidence benchmark; ADR-0004), `API-019..020`, `CTX-007`, `CFG-010`, `EXT-008..009`, `NFR-PERF-008` (ADR-0005), `NFR-SEC-007`, `NFR-MAINT-006`. Resolved OQ-5; extended OQ-3; opened OQ-6. No change to the Record, bundle or incident schemas. |

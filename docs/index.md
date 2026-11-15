@@ -1,57 +1,95 @@
 # obslog
 
-**AI-native, domain-agnostic observability SDK for Python.** Structured logging is its
-first capability; the architecture extends to tracing, metrics, audit, and diagnostics
-without breaking changes.
+**Evidence for the failures you need to explain — without shipping every detail of the
+executions that went fine.**
 
-Traditional logging answers *"what happened?"*. obslog is built so its output also
-answers *"why did it happen, what evidence exists, and how can an external AI agent
-reconstruct the root cause?"* — by emitting stable, machine-readable, correlated
-evidence instead of prose. obslog never calls an LLM; it produces the deterministic
-evidence an LLM (or a human) consumes.
+obslog is a structured-logging SDK for Python with a flight recorder inside. It keeps
+the detailed records of each unit of work in bounded memory. When one fails, it
+releases that detail to your log stream and writes one self-contained, redacted
+document about it — small enough to hand to an AI agent, complete enough to find the
+cause.
 
-## Highlights
+It has no runtime dependencies, needs no backend, and never calls a model.
 
-- **Evidence, not narrative** — events are stable dotted names + structured fields.
-- **Deterministic & machine-readable** — a published, versioned Record schema is the
-  contract for AI and test consumers.
-- **Correlated by default** — `execution_id` / `trace_id` / `parent_execution` flow
-  across calls and `async` boundaries via `contextvars`.
-- **Domain-agnostic** — the SDK carries and structures metadata; it never interprets
-  business semantics.
-- **Zero required dependencies** — the core is stdlib-only; integrations are optional.
-- **Library-safe** — no mandatory global logger; isolated providers are first-class.
+## The problem
 
-## Install
+The records that explain a failure are the detailed ones — `DEBUG`: inputs,
+intermediate values, each step. They are also the ones production switches off, because
+shipping them all the time costs too much. So when something fails, what would explain
+it was never emitted.
 
-```bash
-pip install obslog
-# optional extras:
-pip install "obslog[yaml]"   # YAML configuration
-pip install "obslog[otel]"   # OpenTelemetry exporter
-```
-
-## 30-second example
+## What obslog does about it
 
 ```python
 import obslog
+from obslog.diagnostics import FlightRecorder, IncidentDirectory
+from obslog.processors import Redact
+from obslog.sinks import Stream
+
+recorder = FlightRecorder(Stream(), on_incident=IncidentDirectory("incidents"))
+obslog.configure(level="DEBUG", sinks=[recorder], processors=[Redact(["password"])])
 
 log = obslog.get_logger(__name__)
-log.info("order.completed", order_id=7, duration_ms=12)
 
-with obslog.context(execution_id=obslog.new_id(), request_id="req-42"):
-    with log.operation("charge_card", phase="authorize") as op:
-        op.set(amount=100)
-        ...
+with log.operation("handle_order", order_id=7):
+    log.debug("cart.loaded", items=3)  # retained; shipped only if this order fails
+    charge()
 ```
+
+- Orders that succeed ship what they ship today.
+- An order that fails ships its full `DEBUG` trail, ahead of the error — and an
+  incident document appears in `incidents/`.
+
+And for logs you already have:
+
+```bash
+python -m obslog incidents app.jsonl -o incidents/
+```
+
+## What you get
+
+- **Detail when it fails, not all the time.** On a debug-heavy workload: 81% less
+  volume than always-on `DEBUG`, with the full trail kept for every failure.
+- **One document per failure.** Each record once, an outline of the execution tree, the
+  failing path, the stable error codes, and an honest count of anything missing. In the
+  [evidence benchmark](explanation/evidence.md) it held the record that reveals the
+  cause in 8 of 8 cases, at about a fiftieth of the size of the `DEBUG` log.
+- **Safe to hand over.** Redaction runs before anything is retained, and covers secrets
+  inside exception messages and tracebacks.
+- **Works where there is no backend.** A bounded directory of files on an edge device,
+  an appliance, a batch host or a CI runner.
+- **Works with what you run.** Reads OpenTelemetry's trace context, exports to
+  OpenTelemetry, bridges the standard library `logging`, writes plain JSON lines.
+- **A contract, not a convention.** A published, versioned schema the output is tested
+  against; deterministic serialization; stable error codes as join keys.
+- **Fast enough to leave on.** About 0.3 µs for a disabled call and 3–4 µs for an
+  enabled one.
+
+## Install
+
+obslog is not on PyPI yet. Install it from the repository:
+
+```bash
+pip install "git+https://github.com/vivirony955/obslog"
+
+# with an extra: yaml (YAML configuration) or otel (OpenTelemetry)
+pip install "obslog[otel] @ git+https://github.com/vivirony955/obslog"
+```
+
+Python 3.9 or later. No runtime dependencies. Once it is published,
+`pip install obslog` and `pip install "obslog[otel]"` — the commands the guides use —
+do the same.
 
 ## Where to next
 
-- New here? Start with the [Getting started tutorial](tutorials/getting-started.md).
-- Configuring output? See the [Configuration guide](guides/configuration.md).
-- Building an integration? See [Plugins & Integrations](guides/plugins.md).
-- Curious how it works? Read the [Architecture](explanation/architecture.md) and
-  [AI diagnostics](explanation/ai-diagnostics.md) explanations.
+- New here? [Getting started](tutorials/getting-started.md).
+- Going to production? The [Flight recorder guide](guides/flight-recorder.md) and the
+  [Production checklist](guides/production.md).
+- Have logs already? [Working with stored logs](guides/stored-logs.md).
+- Wondering whether it suits you? [Where obslog fits](explanation/use-cases.md) and
+  [obslog and other tools](explanation/comparison.md).
+- Curious how it works? [Architecture](explanation/architecture.md) and
+  [AI diagnostics](explanation/ai-diagnostics.md).
 
 The authoritative specification is `PRODUCT.md` in the repository root; every feature
 traces back to a requirement there.

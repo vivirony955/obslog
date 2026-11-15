@@ -7,63 +7,193 @@
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen.svg)](pyproject.toml)
 
-**AI-native, domain-agnostic observability SDK for Python.** Structured logging is
-its first capability; the architecture extends to tracing, metrics, audit, and
-diagnostics without breaking changes.
+**Evidence for the failures you need to explain — without shipping every detail of the
+executions that went fine.**
 
-Traditional logging answers *"what happened?"*. obslog is built so its output also
-answers *"why did it happen, what evidence exists, and how can an external AI agent
-reconstruct the root cause?"* — by emitting **stable, machine-readable, correlated
-evidence** instead of prose. obslog never calls an LLM; it produces the deterministic
-evidence an LLM (or a human) consumes.
+obslog is a structured-logging SDK for Python with a flight recorder inside. It keeps
+the detailed records of each unit of work in bounded memory. When one fails, it
+releases that detail to your log stream and writes one self-contained, redacted
+document about it — small enough to hand to an AI agent, complete enough to find the
+cause. No runtime dependencies, no backend required, and it never calls a model.
 
-> **Status: feature-complete for 1.0 (M0–M6 delivered).** Structured logging,
-> configuration, processors, AI-native diagnostics, performance, and plugins are
-> implemented and tested; docs and release automation are in place. The authoritative
-> specification is [`PRODUCT.md`](PRODUCT.md) — everything in this repo traces back to
-> it. Full docs are built with MkDocs (`docs/`, `mkdocs serve`).
+## The problem
 
-## Why obslog
+The records that explain a failure are the detailed ones: inputs, intermediate values,
+each step. Those are the records production switches off, because shipping them all
+the time costs too much. So when something fails, what would explain it was never
+emitted — and what was emitted is mostly about other requests.
 
-- **Evidence, not narrative** — events are stable dotted names + structured fields,
-  not format strings.
-- **Deterministic & machine-readable** — a published, versioned
-  [Record JSON Schema](schemas/obslog.record.schema.json) is the contract for AI and
-  test consumers.
-- **Correlated by default** — `execution_id` / `trace_id` / `parent_execution` flow
-  across calls and `async` boundaries via `contextvars`, forming causal trees.
-- **Domain-agnostic** — the SDK carries and structures metadata; it never interprets
-  business semantics.
-- **Zero required dependencies** — the core is stdlib-only; integrations are optional.
-- **Library-safe** — no mandatory global logger; isolated providers are first-class.
-
-## Usage (see `PRODUCT.md` §10 and the [docs](docs/index.md))
+## What it looks like
 
 ```python
 import obslog
+from obslog.diagnostics import FlightRecorder, IncidentDirectory
+from obslog.processors import Redact
+from obslog.sinks import Stream
+
+recorder = FlightRecorder(Stream(), on_incident=IncidentDirectory("incidents"))
+obslog.configure(level="DEBUG", sinks=[recorder], processors=[Redact(["password", "card"])])
 
 log = obslog.get_logger(__name__)
-log.info("order.completed", order_id=oid, duration_ms=12)
-log.error("db.query.failed", error=exc, error_code="DB_TIMEOUT", query_id=qid)
 
-log = log.bind(component="checkout", request_id=rid)  # immutable bound context
-
-with obslog.context(execution_id=obslog.new_id(), trace_id=tid):
-    handle_request()  # correlation flows automatically
-
-with log.operation("charge_card", phase="payment") as op:
-    op.set(amount=100)  # auto duration + error capture
+with log.operation("handle_order", order_id=7):
+    log.debug("cart.loaded", items=3)  # retained; shipped only if this order fails
+    charge()
 ```
 
-## Project map
+An order that succeeds ships what it ships today. An order that fails ships its full
+`DEBUG` trail ahead of the error, and an incident document appears in `incidents/`:
+every record of that order once, an outline of what ran and what was still running,
+the failing path, its error codes, and a count of anything a limit dropped.
+
+A service that loads its configuration with `obslog.configure_from_env()` can have it
+switched on from outside, with no code change:
+
+```bash
+OBSLOG_CAPTURE_LEVEL=DEBUG OBSLOG_INCIDENT_DIR=incidents python app.py
+```
+
+And on logs you already have:
+
+```bash
+python -m obslog summary app.jsonl                  # what failed
+python -m obslog incidents app.jsonl -o incidents/  # one document per failure
+kubectl logs deploy/checkout | python -m obslog incidents --json | your-agent
+```
+
+## Does it help?
+
+Eight faults were injected into a simulated service, each visible only as an odd value
+in a `DEBUG` record logged well before a generic exception. Where does the record that
+reveals the cause end up? ([method and caveats](docs/explanation/evidence.md))
+
+| Evidence handed over | Cause is in it | Size (≈ tokens) | About the failure |
+|---|---:|---:|---:|
+| `INFO` logs — what production usually has | 0 / 8 | 27,771 | 2% |
+| `DEBUG` logs — if it were always on | 8 / 8 | 66,620 | 2% |
+| **obslog incident** | **8 / 8** | **1,358** | **100%** |
+
+The faults were chosen to be invisible at `INFO`; that is the case obslog is for. This
+measures the evidence, not an agent — the benchmark is deterministic, needs no model,
+and is asserted in CI. Run it: `python evals/evidence.py`.
+
+What it costs, on a debug-heavy workload (20 `DEBUG` and 3 `INFO` records per request,
+2% of requests failing):
+
+| | Bytes shipped | CPU per request | Detail when it fails |
+|---|---:|---:|---|
+| `DEBUG` always on | 22.5 MB | 321 µs | yes |
+| `INFO` only | 3.9 MB | 82 µs | no |
+| **Flight recorder** | **4.3 MB** | **233 µs** | **yes** |
+
+81% less volume than always-on `DEBUG`. It is not free: retained records are still
+built, so it costs more CPU than `INFO`-only logging.
+([Performance guide](docs/guides/performance.md))
+
+## What is in the box
+
+- **Structured logging** — events are stable dotted names plus typed fields; immutable
+  bound context; ambient correlation across `async` boundaries; operation scopes with
+  duration, parent links and error capture.
+- **A flight recorder** — bounded memory, triggers on errors or on anything you can
+  express about a record (a slow operation, say), storm-safe: coalesced, de-duplicated,
+  rate limited, and honest about what it dropped.
+- **Incident documents** — a published schema; delivered the moment a failure is seen
+  (so they survive a crash) and again once the execution has finished.
+- **Redaction that covers where secrets escape** — by key, inside exception messages
+  and tracebacks, and by pattern, before anything is retained or written.
+- **Tools for stored logs** — `python -m obslog` builds incidents from JSON lines after
+  the fact, summarizes a log, and validates another producer's output.
+- **A contract** — a versioned Record schema the output is tested against;
+  deterministic, always-valid JSON; stable `error_code`s as join keys.
+- **Production plumbing** — a rotating file sink, batching, `flush`/`shutdown`, a
+  bounded failure policy, configuration by file or environment.
+- **Good neighbours** — reads OpenTelemetry's trace context and exports to it; bridges
+  the standard library `logging` both ways; ASGI middleware for FastAPI and Starlette.
+- **Speed** — about 0.3 µs for a disabled call, 3–4 µs for an enabled one.
+
+## How it compares
+
+obslog is not a replacement for most of these. It does one thing they do not.
+
+| If you need… | Use |
+|---|---|
+| The largest ecosystem and no new dependency | the standard library `logging` |
+| Structured logging you shape yourself | structlog |
+| The most pleasant logging for a small app | loguru |
+| Distributed traces, metrics, a standard protocol | OpenTelemetry |
+| Alerting, grouping and a UI for errors | Sentry or another error tracker |
+| Storage, search and dashboards | an observability platform |
+| **The evidence for one failure, complete and small, on any host** | **obslog** |
+
+Most systems want a row from the top and the last one, and obslog is built to sit
+beside them. [The full comparison](docs/explanation/comparison.md) says where each is
+the better choice.
+
+## Where it fits
+
+- **Services behind an observability platform** — ship less, explain more.
+- **Edge devices, gateways, on-premise appliances** — a bounded black box on disk, no
+  network, nothing to install.
+- **Batch jobs and data pipelines** — one document per failed item.
+- **CI** — evidence per failed test, as a build artifact.
+- **AI-assisted triage** — incidents instead of logs as the agent's input.
+- **Restricted environments** — standard library only, no network I/O, redaction first.
+
+[Recipes for each](docs/explanation/use-cases.md).
+
+## Install
+
+obslog is not on PyPI yet. Install it from the repository:
+
+```bash
+pip install "git+https://github.com/vivirony955/obslog"
+
+# with an extra: yaml (YAML configuration) or otel (OpenTelemetry)
+pip install "obslog[otel] @ git+https://github.com/vivirony955/obslog"
+```
+
+Python 3.9 or later. Once it is published, `pip install obslog` and
+`pip install "obslog[otel]"` do the same. Then: [Getting started](docs/tutorials/getting-started.md), or run
+`python examples/flight_recorder.py`.
+
+## What it is not
+
+- Not a tracing system. Use OpenTelemetry for spans across services; obslog reads its
+  context.
+- Not a backend. No storage, search, dashboards or alerting.
+- Not Python-independent. The schema is language-neutral; the SDK is Python.
+- Not tamper-evident. Records are immutable and deterministic, not signed.
+- Pre-1.0. The public API may still change; pin your version.
+
+## Documentation
+
+| | |
+|---|---|
+| [Getting started](docs/tutorials/getting-started.md) | Ten minutes, start to finish. |
+| [Flight recorder](docs/guides/flight-recorder.md) | Triggers, limits, incidents, costs. |
+| [Working with stored logs](docs/guides/stored-logs.md) | The command line and the reader. |
+| [Redaction](docs/guides/redaction.md) | What is masked, and what cannot be. |
+| [Production checklist](docs/guides/production.md) | What to decide before you deploy. |
+| [Configuration](docs/guides/configuration.md) | Files, environment, every option. |
+| [Plugins & integrations](docs/guides/plugins.md) | OpenTelemetry, ASGI, `logging`, your own sinks. |
+| [`PRODUCT.md`](PRODUCT.md) | The specification everything traces back to. |
+| [`docs/adr/`](docs/adr/) | Why it is built the way it is. |
+
+The site is built with MkDocs: `pip install -e ".[docs]" && mkdocs serve`.
+
+## Project
 
 | Path | Purpose |
 |---|---|
-| [`PRODUCT.md`](PRODUCT.md) | The source-of-truth specification (RFC). |
-| [`docs/adr/`](docs/adr/) | Architecture Decision Records. |
-| [`schemas/`](schemas/) | Published Record JSON Schema (the data contract). |
-| [`src/obslog/`](src/obslog/) | SDK package (facade + back-end, by milestone). |
-| [`tests/`](tests/) | Unit, integration, property, and benchmark tests. |
+| [`src/obslog/`](src/obslog/) | The SDK. |
+| [`schemas/`](schemas/) | Published JSON Schemas: Record, diagnostic bundle, incident. |
+| [`examples/`](examples/) | Runnable examples. |
+| [`evals/`](evals/) | The evidence benchmark. |
+| [`tests/`](tests/) | Unit, property, schema-conformance and benchmark tests. |
+
+Contributions are welcome — start with [`AGENTS.md`](AGENTS.md) and
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## License
 

@@ -26,15 +26,23 @@ python -m pip install -e ".[dev]"
 
 ```bash
 ruff check .
-ruff format --check .
+ruff format --check .      # also formats Python code blocks in Markdown
 mypy
 pytest --cov
+mkdocs build --strict      # needs the `docs` extra
 ```
 
 - Public API must pass **strict** type checking (`NFR-MAINT-002`) and be fully typed
   and documented (`API-018`, `DOC-006`).
 - New behavior needs tests; prefer property-based tests for processors/formatters
   (`FR-023`). Maintain coverage above the configured threshold (`NFR-MAINT-005`).
+- The evidence benchmark (`python evals/evidence.py`) is asserted by a unit test
+  (`DIAG-015`): a change must not make an incident lose the record that reveals its
+  cause, or grow.
+- If the public surface changes, update `docs/reference/stability.md` and the list in
+  `AGENTS.md`.
+
+[`AGENTS.md`](AGENTS.md) has the repository map, the conventions and the gotchas.
 
 ## Commit & PR conventions
 

@@ -7,6 +7,139 @@ schema is versioned independently via `schema_version` (`REL-002`).
 
 ## [Unreleased]
 
+Two milestones since 0.1.0: **M7 — incident evidence** (the flight recorder) and
+**M8 — usable evidence** (stored logs, redaction inside text, a faster core, lifecycle,
+integrations). Specification: `PRODUCT.md` 1.0.0-draft.4; decisions: ADR-0002..0005.
+
+### Added
+- **Flight recorder** (CTX-006, SCHEMA-009, DIAG-009..014, CFG-009, NFR-PERF-007;
+  ADR-0002, ADR-0003):
+  - `obslog.diagnostics.FlightRecorder`: a sink that retains every record in bounded
+    memory per execution tree and forwards only records at or above a live level. When
+    a record triggers (`ERROR` and above by default, or any predicate — for example a
+    slow operation) it releases that tree's retained records downstream, in emission
+    order, ahead of the trigger, keeps the tree verbose for a `linger` window, and
+    raises an incident. The provider level becomes the capture level.
+  - `obslog.diagnostics.Incident` and the incident document, with a published schema of
+    its own (`schemas/obslog.incident.schema.json`): each record once, an outline of the
+    execution tree that refers to records by index and marks each scope `ok`, `error` or
+    still `open`, the trigger index and failing path, the `error_code`s present, the
+    resource stated once, and counts of what limits dropped. About half the size of the
+    equivalent bundle. Delivered at the trigger (`final=False`, so it survives a crash)
+    and again once the tree has settled (`final=True`), under one `incident_id`.
+  - `obslog.diagnostics.IncidentDirectory`: a handler writing each incident to its own
+    file, atomically, in a bounded directory.
+  - Storm safety: triggers are coalesced per tree, incidents de-duplicated per
+    fingerprint and rate limited globally; memory is bounded in total and per tree; what
+    those limits drop is reported (`truncated`, `suppressed`, `FlightRecorder.stats()`).
+    Handler, predicate and live-sink failures are isolated.
+  - `FlightRecorder.snapshot()` returns retained evidence on demand (unhandled
+    exceptions, signals, support requests).
+  - Configuration without code: `capture_level` and `incident_dir`
+    (`OBSLOG_CAPTURE_LEVEL`, `OBSLOG_INCIDENT_DIR`).
+- **`root_execution`** (Record schema 1.1; CTX-006, SCHEMA-009, ADR-0002): records in a
+  nested scope name the root of their execution tree, so a unit of work can be grouped
+  from any single record — including while enclosing scopes are still running, when
+  parent links are not yet connected. A root omits it. Maintained by `operation()`,
+  normalized by `obslog.testing.snapshot`, exported by `record_to_otel`.
+- **Stored evidence** (FR-030..033; ADR-0004):
+  - `Record.from_dict`, and `obslog.diagnostics.read_records`: read JSON lines back into
+    Records, tolerating blank lines, lines from other programs, a collector's prefix
+    (`kubectl logs --timestamps`, CRI) and Docker's `json-file` wrapper.
+  - `obslog.diagnostics.find_incidents`: replay stored records through the flight
+    recorder's analysis; deterministic, and per process.
+  - `obslog.diagnostics.summarize`: counts by level, event and `error_code`, and the
+    execution trees that failed.
+  - A command line, `python -m obslog` / `obslog`: `summary`, `incidents`, `incident`,
+    `validate`. Reads files or standard input; standard library only.
+- **Evidence benchmark** (DIAG-015): `evals/evidence.py` injects eight faults visible
+  only in a `DEBUG` record and measures where that record ends up. Result: present in
+  0 of 8 `INFO` logs, 8 of 8 `DEBUG` logs (about 66,600 tokens), 8 of 8 incidents (about
+  1,360 tokens). Deterministic, needs no model, asserted by a test; `--agent CMD` puts
+  the same evidence to an agent of yours.
+- **Redaction inside text** (NFR-SEC-007): `Redact` now also masks its keys where they
+  appear in a string as `key=value` or `"key": "value"`, and any `patterns` you supply —
+  in `message`, `error.message`, `error.stack`, `tags` and every string in `metadata`
+  and `hint`. `obslog.processors.SECRET_PATTERNS` covers credential shapes recognizable
+  on sight (HTTP `Authorization` values, JSON Web Tokens, PEM private keys, credentials
+  in URLs). Config: `redact_secrets` (`OBSLOG_REDACT_SECRETS`).
+- **Lifecycle and failure policy** (API-020, NFR-MAINT-006): `Telemetry.flush()` /
+  `shutdown()` and `obslog.flush()` / `obslog.shutdown()`; `on_error` callback receiving
+  the sink, the exception and the record; `Telemetry.stats()`. `Multi` and `Pipeline`
+  pass `flush`/`close` on to the sinks they wrap.
+- **`obslog.sinks.File`** (FR-008): JSON lines in a file, rotated by size, with
+  `emit_batch` for `Batching`. Config: `sink: file`, `path`, `max_bytes`, `backups`
+  (`OBSLOG_PATH`, `OBSLOG_MAX_BYTES`, `OBSLOG_BACKUPS`).
+- **`obslog.propagate`** (CTX-007): carry the ambient context into work handed to
+  another thread.
+- **OpenTelemetry trace context** (EXT-008): `OTelTraceContext`, a processor that stamps
+  records with the active span's trace and span ids.
+- **ASGI** (EXT-009): the middleware accepts a W3C `traceparent` header, and with
+  `access_log=True` scopes each request as an `http.request` operation carrying method,
+  path, status and duration — which lets an incident settle when the request ends.
+- **Caller capture** (NFR-PERF-004, previously unimplemented): `capture_caller=True`
+  fills `function` and `caller` with the source location of the log call, seeing
+  through the SDK, `contextlib` and the `logging` bridge. Config: `capture_caller`.
+- Property-based tests (`FR-023`, previously unmet): serialization is always strict and
+  deterministic, the formatter and the reader round-trip, redaction never leaks a
+  denylisted key or a token embedded in text, and the flight recorder holds its
+  guarantees over arbitrary interleavings.
+- Published-schema conformance tests: emitted records, bundles and incidents are
+  validated against `schemas/`, and the Record dataclass is checked against its schema.
+  `jsonschema` joins the `dev` extra.
+- Documentation: guides for the flight recorder, stored logs, redaction and production;
+  "Where obslog fits", "obslog and other tools" and the evidence benchmark; a rewritten
+  README and tutorial; `examples/flight_recorder.py`.
+
+### Changed
+- **An enabled emit is about four times faster** (NFR-PERF-008, ADR-0005): 15.9 µs to
+  3.6 µs for a three-field record, 3.4–5.2× across call shapes, 2× for an operation
+  scope (interleaved A/B, one machine). Records store only the fields that are set, the
+  default clock formats the second once, and processors pass on records they did not
+  change. A record that is *retained* takes more memory than before — about 0.8 KB
+  rather than 0.35 KB — which is the trade ADR-0005 documents.
+- Record `schema_version` is now `"1.1"`. The change is additive; golden snapshots that
+  include nested operations gain a `root_execution` field.
+- Timestamps from the default clock always carry six fractional digits, so they have
+  one width and sort as text (previously omitted when zero).
+- `Sample` decides per execution tree instead of per record (FR-007): an execution that
+  is kept is kept whole, and every process reaches the same verdict. Records outside
+  any execution are still sampled one by one.
+- `Redact` masks inside text by default; pass `scan_text=False` for the previous
+  behaviour. It returns the record unchanged when nothing matched.
+- A failing sink is reported at most once every five seconds per sink, with a count,
+  instead of once per record. Replacing a provider's sinks flushes the old ones.
+- `OTelExporter` exports the event name as the log record's event name.
+- JSON output is always strictly valid: non-finite floats are written as the strings
+  `"NaN"`, `"Infinity"` and `"-Infinity"` instead of bare tokens.
+- `tags` are unique (the published schema always required it), and tags given as a set
+  are sorted.
+- Identifiers the ASGI middleware takes from request headers are stripped of whitespace
+  and control characters and capped at 128 characters.
+
+### Fixed
+- `OTelExporter` exported every record with a zero trace id and span id, so nothing was
+  correlated with its trace. W3C ids are now carried; a record without them is left to
+  the OpenTelemetry SDK, which attaches the active span.
+- A sink failing behind processors starved the sinks after it: with processors
+  configured, sinks sit behind a `Multi`, which stopped at the first failure. Every
+  sink now receives the record.
+- A `lazy()` field that raised propagated into the caller (API-019). The field now
+  records the failure.
+- A mapping passed as `error=` was emitted as given, which could violate the published
+  schema; a non-exception, non-mapping `error` was silently dropped. Both are now
+  shaped into a conforming `error` object, and nothing is lost: extra keys move to
+  `metadata` as `error.<key>`.
+- A record whose metadata held mixed-type dictionary keys or a circular reference was
+  dropped by `JsonFormatter` with only a stderr notice. It is now serialized.
+- Serialized output could differ between runs for the same input (`SCHEMA-005`,
+  `DIAG-004`): the fallback for unencodable values embedded a memory address, and tags
+  given as a set followed hash order.
+- `Batching`'s background flusher stopped permanently after the first downstream error,
+  silently ending interval flushes. The failure is now reported and isolated
+  (`NFR-MAINT-004`).
+- `Redact` rebuilt every record that had metadata, whether or not anything was masked.
+
 ## [0.1.0] - 2026-06-27
 
 First public release: feature-complete for 1.0 (milestones M0–M6).

@@ -64,8 +64,25 @@ obslog.get_logger(__name__).info("order.completed", order_id=7)
 - Prefer stable event names over human sentences — the human message is optional
   (`message=`), the event name is the machine key.
 
+## From always-on `DEBUG`, or from sampling
+
+If you ship `DEBUG` so the detail is there when something fails, or sample to make
+that affordable, the [flight recorder](flight-recorder.md) is the replacement for both:
+it keeps the detail in memory and ships it only for the executions that fail.
+
+```yaml
+level: INFO            # what you ship
+capture_level: DEBUG   # what is kept for failures
+incident_dir: incidents
+```
+
 ## Tips
 
 - Reach for **event names** (`order.completed`) rather than sentences; put the varying
   data in fields, not string interpolation.
 - Use `error_code=` for a stable identifier the moment you have a known failure mode.
+- Wrap each unit of work in an `operation()`. Correlation, execution trees and
+  incidents all follow from it.
+- You do not have to migrate at once. Add `ObslogHandler` to the root `logging` logger
+  and existing log calls — yours and your dependencies' — land in the same execution
+  trees and incidents as new obslog calls.

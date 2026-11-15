@@ -35,8 +35,10 @@ At 1.0 the public API and reserved Record schema are **frozen** (`REL-003`); sub
 breaking changes require a 2.0 and an ADR. Before tagging 1.0:
 
 - confirm the public surface in [API stability](reference/stability.md) is final,
-- confirm the Record and bundle JSON Schemas are final,
-- confirm docs cover every item in the documentation set.
+- confirm the Record, bundle and incident JSON Schemas are final,
+- confirm docs cover every item in the documentation set,
+- replace the repository install command in the README and the docs home page with
+  `pip install obslog` once the package is on PyPI.
 
 ## Docs
 

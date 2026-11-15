@@ -33,5 +33,9 @@ pytest --cov
 ## Benchmarks
 
 ```bash
-pytest tests/benchmarks -m benchmark
+pytest tests/benchmarks -m benchmark   # how fast
+python evals/evidence.py               # whether an incident holds the cause, and its size
 ```
+
+The evidence benchmark's result is asserted by `tests/unit/test_evidence_benchmark.py`.
+If a change makes it fail, the change has made incidents worse.

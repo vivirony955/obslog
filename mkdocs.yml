@@ -1,5 +1,5 @@
 site_name: obslog
-site_description: AI-native, domain-agnostic observability SDK for Python
+site_description: Evidence for the failures you need to explain. A Python logging SDK with a flight recorder inside.
 repo_url: https://github.com/vivirony955/obslog
 docs_dir: docs
 
@@ -45,16 +45,27 @@ nav:
   - Tutorials:
       - Getting started: tutorials/getting-started.md
   - Guides:
+      - Flight recorder: guides/flight-recorder.md
+      - Working with stored logs: guides/stored-logs.md
+      - Redaction: guides/redaction.md
       - Configuration: guides/configuration.md
+      - Production checklist: guides/production.md
       - Plugins & Integrations: guides/plugins.md
       - Performance: guides/performance.md
       - Migration: guides/migration.md
   - Explanation:
-      - Architecture: explanation/architecture.md
+      - Where obslog fits: explanation/use-cases.md
+      - obslog and other tools: explanation/comparison.md
+      - Does it help? The evidence benchmark: explanation/evidence.md
       - AI diagnostics: explanation/ai-diagnostics.md
+      - Architecture: explanation/architecture.md
       - Design decisions:
           - Overview: adr/README.md
           - ADR-0001 Architecture: adr/ADR-0001-architecture.md
+          - ADR-0002 Root execution: adr/ADR-0002-root-execution.md
+          - ADR-0003 Flight recorder: adr/ADR-0003-flight-recorder.md
+          - ADR-0004 Stored evidence: adr/ADR-0004-stored-evidence.md
+          - ADR-0005 Record construction: adr/ADR-0005-record-construction.md
   - Reference:
       - Public API: reference/api.md
       - API stability: reference/stability.md

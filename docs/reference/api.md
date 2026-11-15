@@ -3,7 +3,7 @@
 Only the symbols re-exported from `obslog` and the documented submodules
 (`obslog.sinks`, `obslog.formats`, `obslog.processors`, `obslog.diagnostics`,
 `obslog.testing`, `obslog.integrations`, `obslog.plugins`) are public API (`API-017`).
-See [API stability](stability.md) for the compatibility policy.
+See [API stability](stability.md) for the full list and the compatibility policy.
 
 ## Top level
 
@@ -19,9 +19,15 @@ See [API stability](stability.md) for the compatibility policy.
 
 ::: obslog.context
 
+::: obslog.propagate
+
 ::: obslog.new_id
 
 ::: obslog.lazy
+
+::: obslog.flush
+
+::: obslog.shutdown
 
 ## Logger
 
@@ -46,3 +52,81 @@ See [API stability](stability.md) for the compatibility policy.
 ## Telemetry provider
 
 ::: obslog.Telemetry
+    options:
+      members:
+        - get_logger
+        - flush
+        - shutdown
+        - stats
+
+## Sinks
+
+::: obslog.sinks.File
+    options:
+      members:
+        - path
+        - flush
+        - close
+
+::: obslog.sinks.Batching
+    options:
+      members:
+        - flush
+        - close
+
+## Processors
+
+::: obslog.processors.Redact
+    options:
+      members: []
+
+::: obslog.processors.Sample
+    options:
+      members: []
+
+## Flight recorder and incidents
+
+::: obslog.diagnostics.FlightRecorder
+    options:
+      members:
+        - emit
+        - flush
+        - close
+        - snapshot
+        - stats
+
+::: obslog.diagnostics.Incident
+    options:
+      members:
+        - trigger
+        - root
+        - to_dict
+        - to_json
+        - bundle
+
+::: obslog.diagnostics.IncidentDirectory
+    options:
+      members:
+        - path
+
+## Stored records
+
+::: obslog.diagnostics.read_records
+
+::: obslog.diagnostics.find_incidents
+
+::: obslog.diagnostics.summarize
+
+## Integrations
+
+::: obslog.integrations.ASGICorrelationMiddleware
+    options:
+      members: []
+
+::: obslog.integrations.opentelemetry.OTelExporter
+    options:
+      members: []
+
+::: obslog.integrations.opentelemetry.OTelTraceContext
+    options:
+      members: []
