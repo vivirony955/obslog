@@ -158,6 +158,17 @@ def test_record_to_otel_mapping_is_lossless() -> None:
     assert isinstance(mapped["observed_time_unix_nano"], int)
 
 
+def test_record_to_otel_carries_the_execution_tree_keys() -> None:
+    sink = MemorySink()
+    log = obslog.Telemetry(level="TRACE", sinks=[sink]).get_logger("app")
+    with obslog.context(execution_id="root"), log.operation("op"):
+        log.info("inner")
+
+    attributes = record_to_otel(sink.records[0])["attributes"]
+    assert attributes["parent_execution"] == "root"
+    assert attributes["root_execution"] == "root"
+
+
 def test_otel_exporter_requires_extra_when_absent() -> None:
     if importlib.util.find_spec("opentelemetry") is not None:
         pytest.skip("opentelemetry is installed")
