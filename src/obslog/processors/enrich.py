@@ -6,8 +6,6 @@ present. Useful for attaching constant context (build id, region, …) to every 
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 from obslog.core.record import Record
 
 
@@ -26,4 +24,4 @@ class Enrich:
             if key not in metadata:
                 metadata[key] = value
                 added = True
-        return replace(record, metadata=metadata) if added else record
+        return record._evolve(metadata=metadata) if added else record

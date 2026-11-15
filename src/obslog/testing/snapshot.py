@@ -20,7 +20,9 @@ _VOLATILE_SCALARS = {
     "timestamp_monotonic_ns": "<monotonic>",
     "duration_ns": "<duration>",
 }
-_ID_FIELDS = frozenset({"execution_id", "parent_execution", "span_id", "trace_id", "request_id"})
+_ID_FIELDS = frozenset(
+    {"execution_id", "parent_execution", "root_execution", "span_id", "trace_id", "request_id"}
+)
 _VOLATILE_RESOURCE = {"host.name": "<host>", "process.pid": "<pid>"}
 
 

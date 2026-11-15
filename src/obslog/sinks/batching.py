@@ -6,12 +6,15 @@ core ``Sink`` contract. If the downstream sink exposes ``emit_batch(records)`` i
 used; otherwise records are replayed one at a time.
 
 Buffered records are flushed on ``flush()``, ``close()``, context-manager exit, and via
-an ``atexit`` safety net so a clean process exit does not lose them.
+an ``atexit`` safety net so a clean process exit does not lose them. A downstream
+failure during a background flush is reported and isolated; the flusher keeps running.
 """
 
 from __future__ import annotations
 
 import atexit
+import contextlib
+import sys
 import threading
 from types import TracebackType
 
@@ -78,7 +81,16 @@ class Batching:
 
     def _run(self, interval: float) -> None:
         while not self._stop.wait(interval):
-            self.flush()
+            try:
+                self.flush()
+            except Exception as exc:
+                # A downstream failure must not kill the flusher (NFR-MAINT-004): the
+                # batch that failed is lost, but later batches are still delivered.
+                with contextlib.suppress(Exception):
+                    print(
+                        f"[obslog] sink Batching failed to flush: {type(exc).__name__}: {exc}",
+                        file=sys.stderr,
+                    )
 
     def __enter__(self) -> Batching:
         return self

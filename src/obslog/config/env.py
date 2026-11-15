@@ -31,6 +31,23 @@ def env_mapping(environ: Mapping[str, str] | None = None) -> dict[str, object]:
         except ValueError:
             raise ValueError(f"OBSLOG_SAMPLE_RATE must be a number, got {raw!r}") from None
 
+    # Flight recorder (CFG-009): retain below ``level``, write an incident per failure.
+    if "OBSLOG_CAPTURE_LEVEL" in env:
+        out["capture_level"] = env["OBSLOG_CAPTURE_LEVEL"]
+    if "OBSLOG_INCIDENT_DIR" in env:
+        out["incident_dir"] = env["OBSLOG_INCIDENT_DIR"]
+
+    # Plain pass-throughs (CFG-010); values are validated by ``Config.from_mapping``.
+    for variable, key in (
+        ("OBSLOG_PATH", "path"),
+        ("OBSLOG_MAX_BYTES", "max_bytes"),
+        ("OBSLOG_BACKUPS", "backups"),
+        ("OBSLOG_REDACT_SECRETS", "redact_secrets"),
+        ("OBSLOG_CAPTURE_CALLER", "capture_caller"),
+    ):
+        if variable in env:
+            out[key] = env[variable]
+
     resource: dict[str, object] = {}
     if "OBSLOG_SERVICE_NAME" in env:
         resource["service.name"] = env["OBSLOG_SERVICE_NAME"]

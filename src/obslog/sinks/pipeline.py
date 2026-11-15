@@ -36,3 +36,11 @@ class Pipeline:
         flush = getattr(self._sink, "flush", None)
         if callable(flush):
             flush()
+
+    def close(self) -> None:
+        """Close the downstream sink through whichever of ``close``/``shutdown`` it offers."""
+        for name in ("close", "shutdown"):
+            method = getattr(self._sink, name, None)
+            if callable(method):
+                method()
+                break

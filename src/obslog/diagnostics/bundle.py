@@ -13,10 +13,10 @@ The bundle is *pure*: it does not redact. To produce a redacted bundle, place a
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
+from obslog.core import jsonsafe
 from obslog.core.record import Record
 
 #: Diagnostic bundle schema version (independent of the Record schema version).
@@ -85,8 +85,8 @@ def build_bundle(
 
 
 def bundle_to_json(bundle: Mapping[str, object], *, indent: int | None = None) -> str:
-    """Serialize a bundle to deterministic JSON (DIAG-004)."""
-    return json.dumps(bundle, sort_keys=True, ensure_ascii=False, default=repr, indent=indent)
+    """Serialize a bundle to deterministic, strictly valid JSON (DIAG-004)."""
+    return jsonsafe.dumps(bundle, indent=indent)
 
 
 class BundleSink:

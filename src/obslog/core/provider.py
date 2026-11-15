@@ -15,17 +15,23 @@ import os
 import socket
 import sys
 import threading
+import time
 from collections.abc import Iterable, Mapping
 from datetime import datetime
+from typing import Callable
 
 from obslog.api.levels import Level
 from obslog.api.logger import Logger
 from obslog.api.protocols import Clock, IdGenerator, Processor, Sink
 from obslog.core.clock import SystemClock
 from obslog.core.ids import default_id_generator
+from obslog.core.record import Record
 from obslog.sinks.multi import Multi
 from obslog.sinks.pipeline import Pipeline
 from obslog.sinks.stream import Stream
+
+#: Seconds between two stderr notices about the same failing sink.
+_NOTICE_INTERVAL = 5.0
 
 
 def _coerce_threshold(level: Level | str | int) -> int:
@@ -67,17 +73,63 @@ def _compose_sinks(
     return (Pipeline(procs, inner),)
 
 
-def _handle_sink_error(sink: Sink, exc: Exception) -> None:
-    # Failure isolation: a sink error must never crash the application (NFR-MAINT-004).
-    with contextlib.suppress(Exception):
-        print(
-            f"[obslog] sink {type(sink).__name__} failed: {type(exc).__name__}: {exc}",
-            file=sys.stderr,
-        )
+def _call_capability(sinks: Iterable[Sink], *names: str) -> None:
+    """Call the first of ``names`` each sink offers; one sink failing stops no other."""
+    for sink in sinks:
+        for name in names:
+            method = getattr(sink, name, None)
+            if callable(method):
+                with contextlib.suppress(Exception):
+                    method()
+                break
+
+
+class _Notices:
+    """The default failure policy: say so on stderr, but never flood it.
+
+    A sink that fails usually keeps failing — once per record. The first failure of a
+    sink is reported at once; after that at most one line per sink every few seconds,
+    carrying the number of failures in between (NFR-MAINT-004).
+    """
+
+    def __init__(self) -> None:
+        # sink type name -> [earliest time of the next notice, failures since the last]
+        self._state: dict[str, list[float]] = {}
+
+    def __call__(self, sink: Sink, exc: Exception) -> None:
+        name = type(sink).__name__
+        now = time.monotonic()
+        state = self._state.setdefault(name, [0.0, 0.0])
+        if now < state[0]:
+            state[1] += 1
+            return
+        unreported = int(state[1])
+        state[0] = now + _NOTICE_INTERVAL
+        state[1] = 0
+        more = f" (and {unreported} more since the last notice)" if unreported else ""
+        with contextlib.suppress(Exception):
+            print(
+                f"[obslog] sink {name} failed: {type(exc).__name__}: {exc}{more}",
+                file=sys.stderr,
+            )
 
 
 class Telemetry:
-    """An isolated observability provider: configuration plus a sink graph."""
+    """An isolated observability provider: configuration plus a sink graph.
+
+    Args:
+        level: Threshold below which nothing is built or emitted.
+        sinks: Where records go; the zero-config default when omitted.
+        processors: Ordered transforms run in front of every sink (redaction first).
+        resource: Attributes describing the emitting entity.
+        clock: Time source (injectable for deterministic tests).
+        id_generator: Correlation-id factory (injectable for deterministic tests).
+        on_error: Called as ``on_error(sink, exception, record)`` when a sink fails,
+            instead of the default notice on stderr — to count failures, alert, or
+            divert the record. It must not raise; if it does, that is ignored too.
+        capture_caller: Record the source location of each log call (``function`` and
+            ``caller``). Off by default because it inspects the stack (NFR-PERF-004).
+    """
 
     def __init__(
         self,
@@ -88,13 +140,20 @@ class Telemetry:
         resource: Mapping[str, object] | None = None,
         clock: Clock | None = None,
         id_generator: IdGenerator | None = None,
+        on_error: Callable[[Sink, Exception, Record], None] | None = None,
+        capture_caller: bool = False,
     ) -> None:
         self._lock = threading.Lock()
         self._threshold: int = int(Level.INFO)
         self._sinks: tuple[Sink, ...] = ()
         self._resource: dict[str, object] = {}
         self._clock: Clock = SystemClock()
+        self._timestamp: Callable[[], str] = self._clock_timestamp
         self._idgen: IdGenerator = default_id_generator
+        self._on_error: Callable[[Sink, Exception, Record], None] | None = None
+        self._notices = _Notices()
+        self._capture_caller = False
+        self._sink_errors = 0
         self._reconfigure(
             level=level,
             sinks=sinks,
@@ -102,6 +161,8 @@ class Telemetry:
             resource=resource,
             clock=clock,
             id_generator=id_generator,
+            on_error=on_error,
+            capture_caller=capture_caller,
         )
 
     def _reconfigure(
@@ -113,28 +174,45 @@ class Telemetry:
         resource: Mapping[str, object] | None = None,
         clock: Clock | None = None,
         id_generator: IdGenerator | None = None,
+        on_error: Callable[[Sink, Exception, Record], None] | None = None,
+        capture_caller: bool = False,
     ) -> None:
         with self._lock:
+            replaced = self._sinks
             self._threshold = _coerce_threshold(level)
             self._sinks = _compose_sinks(sinks, processors)
             self._resource = dict(resource) if resource is not None else _default_resource()
             self._clock = clock if clock is not None else SystemClock()
+            # A clock may offer a faster ``timestamp()``; otherwise format ``now()``.
+            fast = getattr(self._clock, "timestamp", None)
+            self._timestamp = fast if callable(fast) else self._clock_timestamp
             self._idgen = id_generator if id_generator is not None else default_id_generator
+            self._on_error = on_error
+            self._capture_caller = bool(capture_caller)
+        # Whatever the outgoing sinks still hold belongs to the old configuration:
+        # deliver it now rather than strand it.
+        _call_capability(replaced, "flush")
+
+    def _clock_timestamp(self) -> str:
+        return self._clock.now().isoformat()
 
     # -- Provider protocol -------------------------------------------------
 
     def is_enabled(self, level: Level) -> bool:
         return int(level) >= self._threshold
 
-    def emit(self, record: object) -> None:
+    def emit(self, record: Record) -> None:
         for sink in self._sinks:
             try:
-                sink.emit(record)  # type: ignore[arg-type]
+                sink.emit(record)
             except Exception as exc:
-                _handle_sink_error(sink, exc)
+                self._sink_failed(sink, exc, record)
 
     def now(self) -> datetime:
         return self._clock.now()
+
+    def timestamp(self) -> str:
+        return self._timestamp()
 
     def monotonic_ns(self) -> int:
         return self._clock.monotonic_ns()
@@ -145,6 +223,46 @@ class Telemetry:
     @property
     def resource(self) -> Mapping[str, object]:
         return self._resource
+
+    @property
+    def capture_caller(self) -> bool:
+        return self._capture_caller
+
+    # -- failure isolation -------------------------------------------------
+
+    def _sink_failed(self, sink: Sink, exc: Exception, record: Record) -> None:
+        # A sink error must never reach the application (NFR-MAINT-004).
+        self._sink_errors += 1
+        handler = self._on_error
+        if handler is None:
+            self._notices(sink, exc)
+            return
+        with contextlib.suppress(Exception):
+            handler(sink, exc, record)
+
+    # -- lifecycle ---------------------------------------------------------
+
+    def flush(self) -> None:
+        """Deliver whatever the sinks are holding (buffered batches, open incidents).
+
+        Call it where the process may stop without a clean exit: before a serverless
+        function freezes, at the end of a job, in a termination handler. Safe to call
+        at any time and more than once; one sink failing does not stop the others.
+        """
+        _call_capability(self._sinks, "flush")
+
+    def shutdown(self) -> None:
+        """Flush, then release what the sinks hold (threads, connections, files).
+
+        Sinks are closed through whichever of ``close``/``shutdown`` they offer. The
+        provider stays usable, but a closed sink may no longer deliver.
+        """
+        self.flush()
+        _call_capability(self._sinks, "close", "shutdown")
+
+    def stats(self) -> dict[str, int]:
+        """Return counters about the provider itself: ``sink_errors`` so far."""
+        return {"sink_errors": self._sink_errors}
 
     # -- logger acquisition ------------------------------------------------
 
@@ -192,12 +310,15 @@ def configure(
     resource: Mapping[str, object] | None = None,
     clock: Clock | None = None,
     id_generator: IdGenerator | None = None,
+    on_error: Callable[[Sink, Exception, Record], None] | None = None,
+    capture_caller: bool = False,
 ) -> Telemetry:
     """Configure the default provider in place and return it (API-009).
 
     Unspecified options reset to their defaults (this is a full replace, not a merge).
     Reconfiguring in place means loggers already obtained from :func:`get_logger`
-    observe the new configuration.
+    observe the new configuration. The sinks being replaced are flushed first. See
+    :class:`Telemetry` for the options.
     """
     provider = _get_default()
     provider._reconfigure(
@@ -207,6 +328,8 @@ def configure(
         resource=resource,
         clock=clock,
         id_generator=id_generator,
+        on_error=on_error,
+        capture_caller=capture_caller,
     )
     return provider
 
@@ -251,6 +374,7 @@ def _apply_config(resolved: object) -> Telemetry:
         sinks=resolved.sinks,
         processors=resolved.processors,
         resource=resolved.resource,
+        capture_caller=resolved.capture_caller,
     )
 
 
@@ -262,3 +386,17 @@ def get_logger(name: str | None = None) -> Logger:
 def new_id() -> str:
     """Return a new correlation id from the default provider's generator (API-008)."""
     return _get_default().new_id()
+
+
+def flush() -> None:
+    """Flush the default provider's sinks, if it has been created (see ``Telemetry.flush``)."""
+    provider = _default
+    if provider is not None:
+        provider.flush()
+
+
+def shutdown() -> None:
+    """Flush and close the default provider's sinks, if it has been created."""
+    provider = _default
+    if provider is not None:
+        provider.shutdown()

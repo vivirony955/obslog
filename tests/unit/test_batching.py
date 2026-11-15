@@ -75,6 +75,39 @@ def test_background_interval_flush() -> None:
         batching.close()
 
 
+def test_background_flusher_survives_a_downstream_failure(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class Flaky:
+        def __init__(self) -> None:
+            self.calls = 0
+            self.delivered = 0
+
+        def emit(self, record: object) -> None:
+            self.calls += 1
+            if self.calls == 1:
+                raise ConnectionError("downstream hiccup")
+            self.delivered += 1
+
+    def wait_for(condition: object) -> None:
+        deadline = time.monotonic() + 5.0
+        while not condition() and time.monotonic() < deadline:  # type: ignore[operator]
+            time.sleep(0.01)
+
+    downstream = Flaky()
+    batching = Batching(downstream, max_batch=1000, flush_interval=0.02)
+    try:
+        _emit(batching, 1)
+        wait_for(lambda: downstream.calls >= 1)  # the background flush hits the failure
+        _emit(batching, 1)
+        wait_for(lambda: downstream.delivered >= 1)
+        # The flusher is still running, so the later record is delivered (NFR-MAINT-004).
+        assert downstream.delivered == 1
+    finally:
+        batching.close()
+    assert "Batching failed to flush: ConnectionError" in capsys.readouterr().err
+
+
 def test_invalid_arguments() -> None:
     with pytest.raises(ValueError, match="max_batch"):
         Batching(MemorySink(), max_batch=0)

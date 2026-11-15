@@ -9,7 +9,6 @@ processor, so it runs inside a :class:`~obslog.sinks.pipeline.Pipeline`.
 from __future__ import annotations
 
 import warnings
-from dataclasses import replace
 
 from obslog.core.record import Record
 from obslog.diagnostics.codes import CodeRegistry, UnknownErrorCode
@@ -52,4 +51,4 @@ class CheckCodes:
             merged["retryable"] = entry.retryable
         if merged == record.hint:
             return record
-        return replace(record, hint=merged)
+        return record._evolve(hint=merged)

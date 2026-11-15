@@ -85,6 +85,15 @@ def test_tags_sequence_is_coerced_to_string_tuple() -> None:
     assert r.tags == ("a", "2")  # type: ignore[attr-defined]
 
 
+def test_tags_are_deterministic_and_unique() -> None:
+    # A set has no order of its own, so it is sorted (SCHEMA-005); repeats are dropped
+    # because the published schema requires unique tags.
+    labels = {"h", "c", "f", "a", "g", "b", "e", "d"}  # enough that luck cannot order it
+    assert _record(tags=labels).tags == tuple("abcdefgh")  # type: ignore[attr-defined]
+    assert _record(tags=frozenset({2, 1})).tags == ("1", "2")  # type: ignore[attr-defined]
+    assert _record(tags=["x", "y", "x"]).tags == ("x", "y")  # type: ignore[attr-defined]
+
+
 # -- formatters ------------------------------------------------------------
 
 

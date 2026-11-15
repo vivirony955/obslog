@@ -22,7 +22,7 @@ def test_basic_emission_and_schema() -> None:
 
     assert len(records) == 1
     r = records[0]
-    assert r.schema_version == "1.0"
+    assert r.schema_version == "1.1"
     assert r.event == "order.completed"
     assert r.level == "INFO"
     assert r.severity_number == 9
@@ -117,6 +117,63 @@ def test_operation_failure_emits_error_and_reraises() -> None:
     assert r.operation == "charge"
     assert r.error is not None and r.error["type"] == "ValueError"
     assert r.duration_ns is not None
+
+
+def _deterministic() -> tuple[obslog.Logger, MemorySink]:
+    sink = MemorySink()
+    provider = obslog.Telemetry(level="TRACE", sinks=[sink], id_generator=SequentialIds())
+    return provider.get_logger("t"), sink
+
+
+def test_nested_operations_carry_the_root_execution() -> None:
+    log, sink = _deterministic()
+    with obslog.context(execution_id="root"):
+        log.info("in.root")
+        with log.operation("outer"):
+            log.info("in.outer")
+            with log.operation("inner"):
+                log.info("in.inner")
+        log.info("back.in.root")
+
+    by_event = {record.event: record for record in sink.records}
+    # The root's own records omit it: there the group key is execution_id (CTX-006).
+    assert by_event["in.root"].root_execution is None
+    assert by_event["back.in.root"].root_execution is None
+    assert by_event["in.outer"].root_execution == "root"
+    # Inherited through every level: it names the root, not the parent.
+    assert by_event["in.inner"].root_execution == "root"
+    assert by_event["in.inner"].parent_execution == by_event["in.outer"].execution_id
+    assert by_event["inner"].root_execution == "root"  # completion records too
+    assert by_event["outer"].root_execution == "root"
+
+
+def test_outermost_operation_is_its_own_root() -> None:
+    log, sink = _deterministic()
+    with log.operation("job"):
+        log.info("in.job")
+        with log.operation("step"):
+            log.info("in.step")
+
+    by_event = {record.event: record for record in sink.records}
+    assert by_event["in.job"].execution_id == "id-1"
+    assert by_event["in.job"].root_execution is None
+    assert by_event["job"].root_execution is None
+    assert by_event["in.step"].root_execution == "id-1"
+    # Every record of the unit of work shares one key, whatever its depth.
+    keys = {record.root_execution or record.execution_id for record in sink.records}
+    assert keys == {"id-1"}
+
+
+def test_root_execution_is_a_reserved_field_and_serializes_in_canonical_order() -> None:
+    log, sink = _deterministic()
+    with obslog.context(execution_id="child", parent_execution="parent", root_execution="r"):
+        log.info("linked.by.hand", other=1)
+
+    [record] = sink.records
+    assert record.root_execution == "r"  # promoted, like the other correlation fields
+    assert record.metadata == {"other": 1}
+    keys = list(record.to_dict())
+    assert keys.index("root_execution") == keys.index("parent_execution") + 1
 
 
 def test_lazy_not_evaluated_when_disabled() -> None:

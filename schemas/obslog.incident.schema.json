@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://obslog.dev/schemas/obslog.incident.schema.json",
+  "title": "obslog Incident",
+  "description": "The evidence captured for one failure of one execution tree: a single, deterministic, self-contained document for an external AI agent or a human. Produced by obslog.diagnostics.FlightRecorder / Incident. Every record appears exactly once; the executions outline refers to records by index. See PRODUCT.md section 13 (DIAG-011, DIAG-012).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "incident_version",
+    "incident_id",
+    "fingerprint",
+    "final",
+    "root",
+    "trigger",
+    "path",
+    "error_codes",
+    "resource",
+    "stats",
+    "executions",
+    "records"
+  ],
+  "properties": {
+    "incident_version": {
+      "type": "string",
+      "description": "Incident schema version, independent of the Record and bundle schema versions.",
+      "examples": ["1.0"]
+    },
+    "incident_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Opaque identifier of this incident. An incident may be delivered twice under the same id: first with final=false, then with final=true."
+    },
+    "fingerprint": {
+      "type": "string",
+      "description": "Stable grouping key: incidents sharing a fingerprint are the same kind of failure. By default the trigger's event plus its error_code (or error type). For a manual snapshot, the reason given.",
+      "examples": ["charge:GW_TIMEOUT", "db.query.failed:TimeoutError"]
+    },
+    "final": {
+      "type": "boolean",
+      "description": "false: delivered the moment the incident triggered, so the evidence survives a crash; the records end at the trigger. true: the execution tree has settled (its root operation completed, the linger window passed, or the recorder was flushed) and the records that followed the trigger are included. A consumer that wants complete evidence waits for true; the final document supersedes the first."
+    },
+    "root": {
+      "type": ["string", "null"],
+      "description": "Execution id of the root of the captured tree. Null when the records are unscoped or span several trees (a snapshot of everything retained)."
+    },
+    "trigger": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Index into records of the record that triggered capture. Null for a manual snapshot."
+    },
+    "path": {
+      "type": "array",
+      "description": "Execution ids from an outline root down to the trigger's execution: where the program was when the failure was observed. Empty for a manual snapshot. If the first id is not root, the scopes in between had emitted nothing yet.",
+      "items": { "type": ["string", "null"] }
+    },
+    "error_codes": {
+      "type": "array",
+      "description": "Every distinct error_code carried by the records, in order of first appearance: the stable join keys to route and cluster the incident by (DIAG-003).",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
+    "resource": {
+      "type": ["object", "null"],
+      "description": "Resource attributes of the emitting entity, stated once. A record omits its own resource when it equals this value."
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["record_count", "execution_count", "truncated", "suppressed"],
+      "properties": {
+        "record_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of records in the document."
+        },
+        "execution_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of executions in the outline, including scopes still in flight that had emitted nothing."
+        },
+        "truncated": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Records of this execution tree that are absent because a buffer or document limit dropped them. Non-zero means the evidence is incomplete."
+        },
+        "suppressed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Incidents with this fingerprint withheld (by de-duplication or rate limiting) since the previous one produced: a measure of how often the failure is recurring."
+        }
+      }
+    },
+    "executions": {
+      "type": "array",
+      "description": "Causal outline of the tree: root nodes, each with its children. Built from execution_id/parent_execution.",
+      "items": { "$ref": "#/$defs/node" }
+    },
+    "records": {
+      "type": "array",
+      "description": "Every captured record exactly once, in emission order.",
+      "items": { "$ref": "https://obslog.dev/schemas/obslog.record.schema.json" }
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "execution_id",
+        "parent_execution",
+        "operation",
+        "status",
+        "duration_ns",
+        "records",
+        "children"
+      ],
+      "properties": {
+        "execution_id": {
+          "type": ["string", "null"],
+          "description": "Execution this node stands for (null groups unscoped records)."
+        },
+        "parent_execution": {
+          "type": ["string", "null"],
+          "description": "Parent execution id, when known."
+        },
+        "operation": {
+          "type": ["string", "null"],
+          "description": "Operation name of this execution, if it is an operation scope."
+        },
+        "status": {
+          "enum": ["open", "ok", "error"],
+          "description": "ok/error: the scope's completion record (event equals operation, carries duration_ns) was captured, below or at-or-above ERROR. open: no completion record was captured, so the scope was still in flight, or is not an operation scope."
+        },
+        "duration_ns": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Duration from the completion record; null while open."
+        },
+        "records": {
+          "type": "array",
+          "description": "Indices into the document's records for this execution, in emission order. Empty for a scope that had emitted nothing.",
+          "items": { "type": "integer", "minimum": 0 }
+        },
+        "children": {
+          "type": "array",
+          "description": "Child execution nodes.",
+          "items": { "$ref": "#/$defs/node" }
+        }
+      }
+    }
+  }
+}

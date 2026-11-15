@@ -16,8 +16,8 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "description": "Record schema version, independent of the SDK package version (SCHEMA-007).",
-      "examples": ["1.0"]
+      "description": "Record schema version, independent of the SDK package version (SCHEMA-007). Within major version 1 the schema only grows by optional fields (SCHEMA-008): 1.1 added root_execution.",
+      "examples": ["1.1"]
     },
     "timestamp": {
       "type": "string",
@@ -95,6 +95,10 @@
     "parent_execution": {
       "type": "string",
       "description": "Parent unit-of-work id; links records into causal chains."
+    },
+    "root_execution": {
+      "type": "string",
+      "description": "Id of the root of the causal execution tree this record belongs to, so a whole unit of work can be grouped from any single record without following parent links. Absent when the record's own execution is the root (the group key is then execution_id). Added in schema 1.1 (SCHEMA-009)."
     },
     "operation": {
       "type": "string",

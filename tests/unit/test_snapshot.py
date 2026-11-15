@@ -37,6 +37,17 @@ def test_snapshot_preserves_correlation_structure() -> None:
     assert snaps[1]["execution_id"] == "<id:1>"
 
 
+def test_snapshot_normalizes_root_execution_like_the_other_ids() -> None:
+    def emit(log: object) -> None:
+        with obslog.context(execution_id="abc123"), log.operation("op"):
+            log.info("inner")
+
+    inner, _completion = snapshot(_records(emit))
+    assert inner["execution_id"] == "<id:1>"  # the generated operation id
+    assert inner["parent_execution"] == "<id:2>"
+    assert inner["root_execution"] == "<id:2>"  # the same execution: the same token
+
+
 def test_snapshot_normalizes_error_stack_and_duration() -> None:
     def emit(log: object) -> None:
         with log.operation("op"):

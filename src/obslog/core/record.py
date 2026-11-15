@@ -14,7 +14,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 #: Current Record schema version (independent of the package version; SCHEMA-007).
-SCHEMA_VERSION = "1.0"
+#: 1.1 added the optional ``root_execution`` field (additive; SCHEMA-009, ADR-0002).
+SCHEMA_VERSION = "1.1"
 
 #: Deterministic, canonical field order for serialization (SCHEMA-005, DIAG-004).
 _CANONICAL_ORDER = (
@@ -35,6 +36,7 @@ _CANONICAL_ORDER = (
     "trace_id",
     "span_id",
     "parent_execution",
+    "root_execution",
     "operation",
     "phase",
     "duration_ns",
@@ -45,6 +47,43 @@ _CANONICAL_ORDER = (
     "hint",
     "resource",
 )
+
+_REQUIRED = frozenset(
+    {"schema_version", "timestamp", "event", "level", "severity_number", "severity_text"}
+)
+#: Reserved fields and the JSON type each holds (``tags`` is handled separately).
+_FIELD_TYPES: dict[str, type] = {
+    "schema_version": str,
+    "timestamp": str,
+    "timestamp_monotonic_ns": int,
+    "event": str,
+    "message": str,
+    "level": str,
+    "severity_number": int,
+    "severity_text": str,
+    "component": str,
+    "module": str,
+    "function": str,
+    "caller": Mapping,
+    "execution_id": str,
+    "request_id": str,
+    "trace_id": str,
+    "span_id": str,
+    "parent_execution": str,
+    "root_execution": str,
+    "operation": str,
+    "phase": str,
+    "duration_ns": int,
+    "error": Mapping,
+    "error_code": str,
+    "metadata": Mapping,
+    "hint": Mapping,
+    "resource": Mapping,
+}
+_TYPE_NAMES = {str: "a string", int: "an integer", Mapping: "an object"}
+
+_new = object.__new__
+_set = object.__setattr__
 
 
 @dataclass(frozen=True)
@@ -80,6 +119,62 @@ class Record:
     metadata: Mapping[str, object] | None = None
     hint: Mapping[str, object] | None = None
     resource: Mapping[str, object] | None = None
+    # Added in schema 1.1. Declared last so the positional order of the 1.0 fields is
+    # unchanged; its place in serialized output is set by ``_CANONICAL_ORDER``.
+    root_execution: str | None = None
+
+    @classmethod
+    def _of(cls, fields: dict[str, object]) -> Record:
+        """Build a record from the fields that are set (the hot path; NFR-PERF-003).
+
+        Equivalent to ``Record(**fields)`` at about a ninth of the cost. The
+        ``__init__`` a frozen dataclass generates assigns each of its fields through
+        ``object.__setattr__``; this installs the instance dictionary in one step
+        instead, and every field left out resolves to its class-level default
+        (``None``). ``fields`` must hold the six required fields, and belongs to the
+        record afterwards.
+        """
+        record = _new(cls)
+        _set(record, "__dict__", fields)
+        return record
+
+    def _evolve(self, **changes: object) -> Record:
+        """Return a copy with ``changes`` applied (``dataclasses.replace``, but cheap).
+
+        Processors that rewrite a record (redaction, enrichment) run on every record, so
+        this avoids the generated ``__init__`` for the same reason as :meth:`_of`.
+        """
+        return Record._of({**self.__dict__, **changes})
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, object]) -> Record:
+        """Rebuild a record from its serialized form (the inverse of :meth:`to_dict`).
+
+        Accepts any 1.x record: reserved fields this version does not know are ignored,
+        as ``SCHEMA-006`` requires of a consumer. Raises ``ValueError`` naming the field
+        when a required field is missing or a field has the wrong type, so a stored log
+        can be checked line by line.
+        """
+        if not isinstance(data, Mapping):
+            raise ValueError(f"a record must be a JSON object, got {type(data).__name__}")
+        fields: dict[str, object] = {}
+        for name, expected in _FIELD_TYPES.items():
+            value = data.get(name)
+            if value is None:
+                if name in _REQUIRED:
+                    raise ValueError(f"missing required field {name!r}")
+                continue
+            if not isinstance(value, expected) or (expected is int and isinstance(value, bool)):
+                raise ValueError(
+                    f"field {name!r} must be {_TYPE_NAMES[expected]}, got {type(value).__name__}"
+                )
+            fields[name] = value
+        tags = data.get("tags")
+        if tags is not None:
+            if not isinstance(tags, (list, tuple)) or not all(isinstance(t, str) for t in tags):
+                raise ValueError("field 'tags' must be an array of strings")
+            fields["tags"] = tuple(tags)
+        return cls._of(fields)
 
     def to_dict(self) -> dict[str, object]:
         """Return reserved fields in canonical order, omitting unset (``None``) ones.
