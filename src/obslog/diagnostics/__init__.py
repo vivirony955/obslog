@@ -15,6 +15,10 @@ Public, domain-agnostic diagnostic building blocks. The SDK never calls an LLM
   for one failure, and a handler that writes each one to a bounded directory.
 - ``read_records`` / ``find_incidents`` / ``summarize`` — the same analysis on stored
   JSON lines, after the fact (also available as ``python -m obslog``).
+- ``verify_incident`` — check an incident document's integrity seal.
+- ``watch_incidents`` — collect the ids of the incidents a unit of work raised.
+- ``CrashRing`` / ``read_ring`` — the last records of a process in a memory-mapped file
+  that outlives a kill, and their recovery (``python -m obslog recover``).
 """
 
 from __future__ import annotations
@@ -28,9 +32,12 @@ from obslog.diagnostics.bundle import (
 from obslog.diagnostics.codes import CodeRegistry, ErrorCode, UnknownErrorCode
 from obslog.diagnostics.hints import hint
 from obslog.diagnostics.incident import INCIDENT_SCHEMA_VERSION, Incident
+from obslog.diagnostics.integrity import verify_incident
 from obslog.diagnostics.reader import find_incidents, read_records, summarize
 from obslog.diagnostics.recorder import FlightRecorder, IncidentDirectory
+from obslog.diagnostics.ring import CrashRing, read_ring
 from obslog.diagnostics.validate import CheckCodes
+from obslog.diagnostics.watch import watch_incidents
 
 __all__ = [
     "BUNDLE_SCHEMA_VERSION",
@@ -38,6 +45,7 @@ __all__ = [
     "BundleSink",
     "CheckCodes",
     "CodeRegistry",
+    "CrashRing",
     "ErrorCode",
     "FlightRecorder",
     "Incident",
@@ -48,5 +56,8 @@ __all__ = [
     "find_incidents",
     "hint",
     "read_records",
+    "read_ring",
     "summarize",
+    "verify_incident",
+    "watch_incidents",
 ]

@@ -214,7 +214,8 @@ def test_a_thread_storm_keeps_every_bound(delivery: str, tmp_path: Path) -> None
     final = [incident for incident in deliveries if incident.final]
     # Every failure raised one incident, delivered twice, unless the queue overflowed.
     assert len(first) + stats["undelivered"] >= failed
-    assert {incident.incident_id for incident in final} >= {i.incident_id for i in first}
+    unfinished = {i.incident_id for i in first} - {i.incident_id for i in final}
+    assert len(unfinished) <= stats["undelivered"], (len(unfinished), stats)
     assert len(list(tmp_path.glob("*.json"))) <= 20 + IncidentDirectory._RESCAN
     assert stats["handler_errors"] == 0
     recorder.close()

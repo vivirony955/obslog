@@ -27,14 +27,20 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from obslog.api.levels import Level
 from obslog.core import jsonsafe
 from obslog.core.record import Record
 from obslog.diagnostics.bundle import build_bundle
+from obslog.diagnostics.integrity import seal
+
+if TYPE_CHECKING:
+    from obslog.diagnostics.baseline import Sketch
 
 #: Incident document schema version (independent of the Record and bundle versions).
-INCIDENT_SCHEMA_VERSION = "1.0"
+#: 1.1 added the optional ``baseline`` and ``integrity`` sections (additive; ADR-0007).
+INCIDENT_SCHEMA_VERSION = "1.1"
 
 _ERROR = int(Level.ERROR)
 #: Guard against malformed (cyclic) parent links when walking towards a root.
@@ -96,6 +102,9 @@ class Incident:
             triggers so the evidence survives a crash; ``True`` once the execution tree
             has settled and the records that followed the trigger are included. Both
             deliveries share one ``incident_id``.
+        baseline: What recent successful executions of the same root operation had in
+            common (DIAG-019), compared with these records in the document's
+            ``baseline`` section; ``None`` when there is none to compare with.
     """
 
     incident_id: str
@@ -105,6 +114,7 @@ class Incident:
     suppressed: int = 0
     truncated: int = 0
     final: bool = True
+    baseline: Sketch | None = field(default=None, compare=False)
 
     @property
     def trigger(self) -> Record | None:
@@ -124,8 +134,13 @@ class Incident:
         roots = {record.root_execution or record.execution_id for record in self.records}
         return roots.pop() if len(roots) == 1 else None
 
-    def to_dict(self) -> dict[str, object]:
-        """Return the incident document (DIAG-011)."""
+    def to_dict(self, *, key: bytes | None = None, key_id: str | None = None) -> dict[str, object]:
+        """Return the incident document (DIAG-011).
+
+        It ends with an ``integrity`` section (DIAG-020): a SHA-256 digest of the rest of
+        the document, or an HMAC-SHA256 when a ``key`` is given (``key_id`` names it for
+        whoever verifies).
+        """
         resource: Mapping[str, object] | None = None
         for record in self.records:
             if record.resource is not None:
@@ -188,7 +203,7 @@ class Incident:
                 roots.append(node)
                 pending.append(node)
 
-        return {
+        document: dict[str, object] = {
             "incident_version": INCIDENT_SCHEMA_VERSION,
             "incident_id": self.incident_id,
             "fingerprint": self.fingerprint,
@@ -211,6 +226,10 @@ class Incident:
             "executions": [root.to_dict() for root in roots],
             "records": flat,
         }
+        if self.baseline is not None:
+            # How this execution differs from the successful ones (DIAG-019).
+            document["baseline"] = self.baseline.compare(self.records)
+        return seal(document, key=key, key_id=key_id)
 
     def _path(self, nodes: Mapping[str | None, _Outline]) -> list[str | None]:
         """Execution ids from the root of the outline down to the trigger's execution."""
@@ -230,10 +249,13 @@ class Incident:
         chain.reverse()
         return chain
 
-    def to_json(self, *, indent: int | None = None) -> str:
+    def to_json(
+        self, *, indent: int | None = None, key: bytes | None = None, key_id: str | None = None
+    ) -> str:
         """Serialize the incident document to deterministic, strictly valid JSON."""
         separators = (",", ":") if indent is None else None
-        return jsonsafe.dumps(self.to_dict(), indent=indent, separators=separators)
+        document = self.to_dict(key=key, key_id=key_id)
+        return jsonsafe.dumps(document, indent=indent, separators=separators)
 
     def bundle(self) -> dict[str, object]:
         """Return the same records as a classic diagnostic bundle (DIAG-006)."""

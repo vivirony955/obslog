@@ -42,6 +42,9 @@ def test_the_cause_is_in_every_incident_and_never_in_info_logs(evidence: ModuleT
         assert row["incident"]["signal"] == 1.0, name
         assert row["incident"]["bytes"] * 20 < row["DEBUG logs"]["bytes"], name
         assert row["incident"]["bytes"] * 5 < row["INFO logs"]["bytes"], name
+        # The baseline points at the cause, among very few fields (DIAG-019).
+        assert row["incident"]["cause_flagged"], name
+        assert row["incident"]["flagged"] <= 2, name
 
 
 def test_the_benchmark_is_deterministic(evidence: ModuleType) -> None:

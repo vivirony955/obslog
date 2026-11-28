@@ -7,6 +7,8 @@ already written — a file, a container's log, the rows of a log-store export::
     obslog incidents app.jsonl -o incidents  # one evidence document per failure
     obslog incident app.jsonl -e <id>        # the document for one execution
     obslog validate app.jsonl                # is every line a valid record
+    obslog recover app.ring -o incidents     # evidence from a crash ring after a kill
+    obslog verify incidents/*.json           # were these documents changed
 
 With no file, or ``-``, records are read from standard input, so it composes with
 ``kubectl logs``, ``docker logs`` and friends. Standard library only; nothing here
@@ -17,6 +19,8 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import json
+import os
 import sys
 from collections.abc import Iterator, Sequence
 from typing import Callable, TextIO
@@ -26,8 +30,16 @@ from obslog.api.levels import Level
 from obslog.core import jsonsafe
 from obslog.core.record import Record
 from obslog.diagnostics.incident import Incident
+from obslog.diagnostics.integrity import (
+    MISMATCH,
+    NEEDS_KEY,
+    UNSEALED,
+    VERIFIED,
+    verify_incident,
+)
 from obslog.diagnostics.reader import find_incidents, parse_line, read_records, summarize
 from obslog.diagnostics.recorder import FlightRecorder, IncidentDirectory
+from obslog.diagnostics.ring import read_ring
 
 #: Invalid lines listed by ``validate`` before it only counts them.
 _MAX_REPORTED = 50
@@ -83,13 +95,7 @@ def _describe(incident: Incident) -> str:
 # -- commands --------------------------------------------------------------
 
 
-def _cmd_incidents(args: argparse.Namespace, out: TextIO) -> int:
-    incidents = find_incidents(
-        _records(args.files, args.strict),
-        trigger=_trigger(args.trigger, args.slower_than),
-        linger=args.linger,
-        max_incident_records=args.max_records,
-    )
+def _report(incidents: list[Incident], args: argparse.Namespace, out: TextIO) -> int:
     if args.json:
         for incident in incidents:
             out.write(incident.to_json() + "\n")
@@ -104,6 +110,51 @@ def _cmd_incidents(args: argparse.Namespace, out: TextIO) -> int:
     where = f", written to {args.out}" if args.out is not None else ""
     out.write(f"{len(incidents)} incident(s){where}\n")
     return 0
+
+
+def _cmd_incidents(args: argparse.Namespace, out: TextIO) -> int:
+    incidents = find_incidents(
+        _records(args.files, args.strict),
+        trigger=_trigger(args.trigger, args.slower_than),
+        linger=args.linger,
+        max_incident_records=args.max_records,
+    )
+    return _report(incidents, args, out)
+
+
+def _cmd_recover(args: argparse.Namespace, out: TextIO) -> int:
+    counter = itertools.count(1)
+
+    def ids() -> str:
+        return f"recovered-{next(counter):06d}"
+
+    incidents: list[Incident] = []
+    for ring in args.rings:
+        records = read_ring(ring)
+        incidents.extend(
+            find_incidents(
+                records,
+                trigger=_trigger(args.trigger, None),
+                linger=args.linger,
+                max_incident_records=args.max_records,
+                id_generator=ids,
+            )
+        )
+        # A process that was killed often logged no error first: what it was doing at
+        # the end is the evidence (DIAG-018).
+        recorder = FlightRecorder(
+            max_records=10**9,
+            max_records_per_tree=10**9,
+            max_bytes=None,
+            max_incident_records=args.max_records,
+            id_generator=ids,
+        )
+        for record in records:
+            recorder.emit(record)
+        last = recorder.snapshot(reason="last-moments")
+        if last is not None:
+            incidents.append(last)
+    return _report(incidents, args, out)
 
 
 def _cmd_incident(args: argparse.Namespace, out: TextIO) -> int:
@@ -162,6 +213,29 @@ def _cmd_validate(args: argparse.Namespace, out: TextIO) -> int:
         out.write(f"... and {invalid - _MAX_REPORTED} more invalid line(s)\n")
     out.write(f"{valid} valid record(s), {invalid} invalid line(s)\n")
     return 1 if invalid else 0
+
+
+def _cmd_verify(args: argparse.Namespace, out: TextIO) -> int:
+    key: bytes | None = None
+    if args.key_env is not None:
+        secret = os.environ.get(args.key_env)
+        if not secret:
+            raise ValueError(f"environment variable {args.key_env} is not set")
+        key = secret.encode("utf-8")
+    failed = 0
+    for name in args.documents:
+        with open(name, encoding="utf-8") as handle:
+            try:
+                document = json.load(handle)
+            except ValueError:
+                document = None
+        intact = isinstance(document, dict)
+        outcome = verify_incident(document, key=key) if intact else MISMATCH
+        bad = outcome == MISMATCH or (args.require_key and outcome != VERIFIED)
+        bad = bad or (outcome in (UNSEALED, NEEDS_KEY) and args.strict)
+        failed += bad
+        out.write(f"{outcome:<10} {name}\n")
+    return 1 if failed else 0
 
 
 # -- argument parsing ------------------------------------------------------
@@ -233,6 +307,49 @@ def _parser() -> argparse.ArgumentParser:
     summary.add_argument("--top", type=int, default=10, metavar="N", help="events to list (10)")
 
     add("validate", "Check that every line is a valid record; exit 1 if not.", _cmd_validate)
+
+    recover = commands.add_parser(
+        "recover",
+        help="Build incidents from crash rings, including the last moments of each.",
+        description="Recover the records in crash rings (CrashRing) and build an incident "
+        "for each failure they hold, plus one for the most recent records of each ring.",
+    )
+    recover.add_argument("rings", nargs="+", metavar="RING", help="crash ring file(s)")
+    recover.add_argument("-o", "--out", metavar="DIR", help="write one JSON file per incident")
+    recover.add_argument("--json", action="store_true", help="print the documents, one per line")
+    recover.add_argument(
+        "--trigger", default="ERROR", metavar="LEVEL", help="level that marks a failure (ERROR)"
+    )
+    recover.add_argument(
+        "--linger", type=float, default=10.0, metavar="SECONDS", help=argparse.SUPPRESS
+    )
+    recover.add_argument(
+        "--max-records", type=int, default=500, metavar="N", help="most records in one document"
+    )
+    recover.add_argument("--indent", type=int, metavar="N", help="pretty-print with N spaces")
+    recover.set_defaults(run=_cmd_recover)
+
+    verify = commands.add_parser(
+        "verify",
+        help="Check the integrity seal of incident documents; exit 1 if one fails.",
+        description="Check each incident document's integrity section: verified (HMAC, "
+        "with --key-env), intact (digest), mismatch, needs-key or unsealed.",
+    )
+    verify.add_argument("documents", nargs="+", metavar="DOCUMENT", help="incident file(s)")
+    verify.add_argument(
+        "--key-env",
+        metavar="VAR",
+        help="environment variable holding the key the documents were sealed with",
+    )
+    verify.add_argument(
+        "--require-key",
+        action="store_true",
+        help="fail unless every document verifies with the key (proof of origin)",
+    )
+    verify.add_argument(
+        "--strict", action="store_true", help="also fail on unsealed and needs-key documents"
+    )
+    verify.set_defaults(run=_cmd_verify)
     return parser
 
 

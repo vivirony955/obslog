@@ -9,6 +9,11 @@ record per request with its method, path, status and duration, and a root scope 
 explicit end — which is what lets a flight-recorder incident settle the moment the
 request finishes instead of waiting out its ``linger`` window.
 
+With ``incident_header="x-obslog-incident"`` a response whose request raised a flight
+recorder incident names it in that header, so the caller can link its own evidence to
+it (:func:`downstream_incident`; DIAG-021). Off by default: an incident id is opaque,
+but it is still something you choose to tell a client.
+
 Because it targets the ASGI protocol directly, it works with FastAPI, Starlette, and
 any other ASGI framework without importing them.
 """
@@ -16,11 +21,13 @@ any other ASGI framework without importing them.
 from __future__ import annotations
 
 import re
-from collections.abc import Awaitable
-from typing import TYPE_CHECKING, Any, Callable
+from collections.abc import Awaitable, Iterable, Mapping
+from contextlib import AbstractContextManager, nullcontext
+from typing import TYPE_CHECKING, Any, Callable, Union
 
 from obslog.core.context import context
 from obslog.core.provider import get_logger, new_id
+from obslog.diagnostics.watch import watch_incidents
 
 if TYPE_CHECKING:
     from obslog.api.logger import Logger
@@ -76,6 +83,9 @@ class ASGICorrelationMiddleware:
             record carries ``method``, ``path``, ``status`` and the duration, and is an
             ``ERROR`` when the application raises.
         logger: Logger for the access log; defaults to ``get_logger("obslog.asgi")``.
+        incident_header: Name a response header after which the id of the incident
+            the request raised is sent, if it raised one before its response started;
+            ``None`` (the default) sends nothing.
     """
 
     def __init__(
@@ -87,6 +97,7 @@ class ASGICorrelationMiddleware:
         generate: Callable[[], str] | None = None,
         access_log: bool = False,
         logger: Logger | None = None,
+        incident_header: str | None = None,
     ) -> None:
         self._app = app
         self._request_id_header = request_id_header
@@ -94,6 +105,9 @@ class ASGICorrelationMiddleware:
         self._generate = generate if generate is not None else new_id
         self._access_log = access_log
         self._logger = logger
+        self._incident_header = (
+            incident_header.lower().encode("latin-1") if incident_header else None
+        )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope.get("type") != "http":
@@ -107,25 +121,78 @@ class ASGICorrelationMiddleware:
         if trace_id is not None:
             fields["trace_id"] = trace_id
 
-        if not self._access_log:
-            with context(execution_id=self._generate(), **fields):
-                await self._app(scope, receive, send)
-            return
-
-        log = self._logger if self._logger is not None else get_logger("obslog.asgi")
+        header = self._incident_header
+        watching: AbstractContextManager[list[str]] = (
+            watch_incidents() if header is not None else nullcontext([])
+        )
         status: list[object] = []
 
         async def observe(message: dict[str, Any]) -> None:
             if message.get("type") == "http.response.start":
                 status.append(message.get("status"))
+                if header is not None and raised:
+                    message = {
+                        **message,
+                        "headers": [
+                            *(message.get("headers") or []),
+                            (header, raised[0].encode("latin-1", "replace")),
+                        ],
+                    }
             await send(message)
 
-        # The operation is the root of the request's execution tree: its completion
-        # record marks the end of the unit of work.
-        request = log.operation("http.request", method=scope.get("method"), path=scope.get("path"))
-        with context(**fields), request as op:
-            try:
-                await self._app(scope, receive, observe)
-            finally:
-                if status:
-                    op.set(status=status[0])
+        with watching as raised:
+            if not self._access_log:
+                with context(execution_id=self._generate(), **fields):
+                    await self._app(scope, receive, observe)
+                return
+
+            log = self._logger if self._logger is not None else get_logger("obslog.asgi")
+            # The operation is the root of the request's execution tree: its completion
+            # record marks the end of the unit of work.
+            request = log.operation(
+                "http.request", method=scope.get("method"), path=scope.get("path")
+            )
+            with context(**fields), request as op:
+                try:
+                    await self._app(scope, receive, observe)
+                finally:
+                    if status:
+                        op.set(status=status[0])
+
+
+_Headers = Union[Mapping[str, str], Iterable[tuple[Union[str, bytes], Union[str, bytes]]]]
+
+
+def downstream_incident(
+    headers: _Headers,
+    *,
+    header: str = "x-obslog-incident",
+    logger: Logger | None = None,
+    level: str = "ERROR",
+    **fields: object,
+) -> str | None:
+    """Link a downstream service's incident to this unit of work (DIAG-021).
+
+    Call it with the headers of a response from a service that runs
+    ``ASGICorrelationMiddleware(incident_header=...)``. When they name an incident,
+    a ``downstream.incident`` record is logged carrying its id as
+    ``downstream_incident`` — at ``ERROR`` by default, so that this service's flight
+    recorder captures its own side of the failure too, joined to the other side by
+    that id. Returns the id, or ``None`` when there is none. ``fields`` are added to
+    the record (the downstream service's name, say). Works with any HTTP client: pass
+    a mapping or ``(name, value)`` pairs.
+    """
+    wanted = header.lower()
+    found: str | None = None
+    pairs = headers.items() if isinstance(headers, Mapping) else headers
+    for name, value in pairs:
+        text = name.decode("latin-1") if isinstance(name, bytes) else str(name)
+        if text.lower() == wanted:
+            found = value.decode("latin-1") if isinstance(value, bytes) else str(value)
+            break
+    found = _clean(found)
+    if found is None:
+        return None
+    log = logger if logger is not None else get_logger("obslog.downstream")
+    log.log(level, "downstream.incident", downstream_incident=found, **fields)
+    return found

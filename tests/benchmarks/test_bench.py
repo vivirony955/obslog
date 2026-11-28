@@ -118,3 +118,17 @@ def test_bench_recorder_contended(benchmark: object, threads: int) -> None:
             thread.join()
 
     benchmark.pedantic(run, rounds=5, iterations=1)  # type: ignore[attr-defined]
+
+
+def test_bench_crash_ring_emit(benchmark: object, tmp_path: object) -> None:
+    # A record written to a crash ring (DIAG-018): serialized and copied into the
+    # mapping. Compare with test_bench_enabled_emit, which writes nowhere.
+    from pathlib import Path
+
+    from obslog.diagnostics import CrashRing
+
+    ring = CrashRing(Path(str(tmp_path)) / "bench.ring")
+    log = obslog.Telemetry(level="DEBUG", sinks=[ring]).get_logger("bench")
+    with obslog.context(execution_id="x"):
+        benchmark(lambda: log.debug("order.completed", order_id=7, duration_ms=12))
+    ring.close()

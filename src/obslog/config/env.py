@@ -45,6 +45,9 @@ def env_mapping(environ: Mapping[str, str] | None = None) -> dict[str, object]:
         ("OBSLOG_REDACT_SECRETS", "redact_secrets"),
         ("OBSLOG_CAPTURE_CALLER", "capture_caller"),
         ("OBSLOG_INCIDENT_DELIVERY", "incident_delivery"),
+        ("OBSLOG_INCIDENT_KEY", "incident_key"),
+        ("OBSLOG_CRASH_RING", "crash_ring"),
+        ("OBSLOG_CRASH_RING_BYTES", "crash_ring_bytes"),
     ):
         if variable in env:
             out[key] = env[variable]

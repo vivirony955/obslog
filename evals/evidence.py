@@ -9,6 +9,10 @@ might hand over after a failure:
 - **DEBUG logs** — everything, as if DEBUG were always on;
 - **incident**   — the obslog incident document for the failed execution.
 
+It also checks whether the incident's ``baseline`` section — what differs from the
+requests that succeeded — names the field that reveals the cause, so a reader is pointed
+at it instead of having to find it.
+
 Eight faults are injected into a simulated checkout service, one per run. Each fault
 shows only as an unusual *value* in a DEBUG record emitted well before anything fails;
 the exception itself is deliberately generic. That is the common hard case: the error
@@ -265,10 +269,18 @@ def collect(scenario: Scenario) -> dict[str, dict[str, Any]]:
     def lines(records: Sequence[Record]) -> str:
         return "\n".join(render(record) for record in records) + "\n"
 
+    document = incident.to_dict()
+    measured = _measure(scenario, incident.to_json(), incident.records, incident.root)
+    changed = document.get("baseline", {}).get("changed", [])  # type: ignore[attr-defined]
+    measured["cause_flagged"] = any(
+        (entry["event"], entry["field"]) == (scenario.cause_event, scenario.cause_field)
+        for entry in changed
+    )
+    measured["flagged"] = len(changed)
     return {
         "INFO logs": _measure(scenario, lines(info), info, incident.root),
         "DEBUG logs": _measure(scenario, lines(stored), stored, incident.root),
-        "incident": _measure(scenario, incident.to_json(), incident.records, incident.root),
+        "incident": measured,
     }
 
 
@@ -333,6 +345,11 @@ def run(agent: str | None = None) -> dict[str, Any]:
         }
         if agent is not None:
             totals[kind]["agent_found_cause"] = sum(cell["agent_found_cause"] for cell in cells)
+    incidents = [row["incident"] for row in rows]
+    totals["incident"]["cause_flagged"] = sum(cell["cause_flagged"] for cell in incidents)
+    totals["incident"]["flagged_mean"] = round(
+        sum(cell["flagged"] for cell in incidents) / len(incidents), 2
+    )
     return {"scenarios": len(rows), "requests_per_run": REQUESTS, "rows": rows, "totals": totals}
 
 
@@ -366,6 +383,12 @@ def render_table(report: dict[str, Any]) -> str:
         f"{'records about the failure':24s}"
         + "".join(f"{totals[kind]['signal_mean']:>24.0%}" for kind in KINDS)
     )
+    flagged = totals["incident"]
+    out.append(
+        f"{'cause flagged by baseline':24s}{'-':>24s}{'-':>24s}"
+        f"{flagged['cause_flagged']:>21d}/{count} "
+    )
+    out.append(f"{'fields flagged (mean)':24s}{'-':>24s}{'-':>24s}{flagged['flagged_mean']:>24.1f}")
     if "agent_found_cause" in totals["incident"]:
         out.append(
             f"{'agent named the cause':24s}"

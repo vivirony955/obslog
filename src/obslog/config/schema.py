@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from obslog.api.levels import Level
 from obslog.api.protocols import Formatter, Processor, Sink
 from obslog.diagnostics.recorder import FlightRecorder, IncidentDirectory
+from obslog.diagnostics.ring import CrashRing
 from obslog.formatters import ConsoleFormatter, JsonFormatter
 from obslog.processors import SECRET_PATTERNS, Redact, Sample
 from obslog.sinks import File, Stream
@@ -35,6 +36,9 @@ _ALLOWED_KEYS = frozenset(
         "capture_level",
         "incident_dir",
         "incident_delivery",
+        "incident_key",
+        "crash_ring",
+        "crash_ring_bytes",
         "capture_caller",
     }
 )
@@ -56,7 +60,11 @@ class Config:
     what is retained and released when an execution fails, and ``incident_dir`` is where
     an incident document is written for each failure. ``incident_delivery`` chooses
     whether incident handlers run on the emitting thread (``inline``, the default) or on
-    the recorder's own thread (``background``; DIAG-017).
+    the recorder's own thread (``background``; DIAG-017). ``crash_ring`` also writes
+    what is captured to a memory-mapped ring file that outlives a kill
+    (``crash_ring_bytes`` of data; DIAG-018). ``incident_key`` seals each incident
+    document with an HMAC made with it (DIAG-020); give it through
+    ``OBSLOG_INCIDENT_KEY`` rather than a file.
 
     ``redact`` lists keys to mask; ``redact_secrets`` also masks credential shapes that
     are recognizable on sight. ``capture_caller`` records each log call's source
@@ -76,6 +84,9 @@ class Config:
     capture_level: str | None = None
     incident_dir: str | None = None
     incident_delivery: str = "inline"
+    incident_key: str | None = None
+    crash_ring: str | None = None
+    crash_ring_bytes: int = 4 * 1024 * 1024
     capture_caller: bool = False
 
     @classmethod
@@ -126,6 +137,15 @@ class Config:
                 f"invalid incident_delivery {incident_delivery!r}; "
                 f"valid: {sorted(_VALID_DELIVERIES)}"
             )
+        incident_key = data.get("incident_key")
+        if incident_key is not None and (not isinstance(incident_key, str) or not incident_key):
+            raise ValueError("incident_key must be a non-empty string")
+        crash_ring = cls._coerce_path("crash_ring", data.get("crash_ring"))
+        crash_ring_bytes = cls._coerce_count(
+            "crash_ring_bytes", data.get("crash_ring_bytes", 4 * 1024 * 1024)
+        )
+        if crash_ring_bytes < 16 * 1024:
+            raise ValueError(f"crash_ring_bytes must be >= 16384, got {crash_ring_bytes}")
         if (capture_level is not None or incident_dir is not None) and sample_rate < 1.0:
             raise ValueError(
                 "sample_rate cannot be combined with capture_level/incident_dir: sampling "
@@ -147,6 +167,9 @@ class Config:
             capture_level=capture_level,
             incident_dir=incident_dir,
             incident_delivery=incident_delivery,
+            incident_key=incident_key,
+            crash_ring=crash_ring,
+            crash_ring_bytes=crash_ring_bytes,
             capture_caller=cls._coerce_flag("capture_caller", data.get("capture_caller", False)),
         )
 
@@ -235,7 +258,10 @@ def resolve_components(config: Config) -> ResolvedConfig:
     # capture level; the recorder then ships only ``config.level`` and above (CFG-009).
     level = config.level
     if config.capture_level is not None or config.incident_dir is not None:
-        handler = IncidentDirectory(config.incident_dir) if config.incident_dir else None
+        handler = None
+        if config.incident_dir:
+            key = config.incident_key.encode("utf-8") if config.incident_key else None
+            handler = IncidentDirectory(config.incident_dir, key=key)
         sink = FlightRecorder(
             sink,
             live_level=config.level,
@@ -244,6 +270,10 @@ def resolve_components(config: Config) -> ResolvedConfig:
         )
         if config.capture_level is not None:
             level = config.capture_level
+
+    sinks: list[Sink] = [sink]
+    if config.crash_ring is not None:
+        sinks.append(CrashRing(config.crash_ring, size=config.crash_ring_bytes))
 
     processors: list[Processor] = []
     if config.redact or config.redact_secrets:
@@ -255,7 +285,7 @@ def resolve_components(config: Config) -> ResolvedConfig:
     resource = dict(config.resource) or None
     return ResolvedConfig(
         level=level,
-        sinks=[sink],
+        sinks=sinks,
         processors=processors or None,
         resource=resource,
         capture_caller=config.capture_caller,

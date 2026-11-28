@@ -70,7 +70,9 @@ from obslog.core import forksafe
 from obslog.core.ids import default_id_generator
 from obslog.core.notices import Notices
 from obslog.core.record import Record
+from obslog.diagnostics.baseline import Baselines, Sketch, root_operation
 from obslog.diagnostics.incident import Incident, is_completion
+from obslog.diagnostics.watch import notify
 
 #: Guard against malformed (cyclic or absurdly deep) parent links.
 _MAX_DEPTH = 64
@@ -78,6 +80,7 @@ _MAX_DEPTH = 64
 _MAX_FINGERPRINTS = 1024
 _MINUTE_NS = 60 * 1_000_000_000
 _SECOND_NS = 1_000_000_000
+_ERROR = int(Level.ERROR)
 _SEQ = attrgetter("seq")
 _UNSAFE_NAME = re.compile(r"[^A-Za-z0-9_-]")
 #: Default bound on the estimated bytes of retained records (DIAG-016).
@@ -138,6 +141,7 @@ class _Open:
         "opening",
         "overflow",
         "room",
+        "root",
         "suppressed",
         "truncated",
     )
@@ -152,8 +156,11 @@ class _Open:
         truncated: int,
         deadline: int,
         room: int,
+        root: str | None,
     ) -> None:
         self.incident_id = incident_id
+        #: Key of the execution tree, for the root operation's baseline.
+        self.root = root
         self.fingerprint = fingerprint
         #: The evidence as of the trigger; its last record is the trigger itself.
         self.opening = opening
@@ -326,6 +333,10 @@ class FlightRecorder:
         fingerprint: Grouping key ``(record) -> str`` for ``dedup_interval``. Defaults
             to ``event`` plus ``error_code`` (or the error type).
         id_generator: Source of incident ids (injectable for deterministic tests).
+        baseline: Learn what successful executions of each root operation have in
+            common, and say in each incident how the failing one differs (DIAG-019).
+        baseline_interval: Seconds between two successful executions of one operation
+            that are learned from; the rest cost nothing.
     """
 
     def __init__(
@@ -347,6 +358,8 @@ class FlightRecorder:
         max_incidents_per_minute: int = 30,
         fingerprint: Callable[[Record], str] | None = None,
         id_generator: IdGenerator | None = None,
+        baseline: bool = True,
+        baseline_interval: float = 1.0,
     ) -> None:
         if delivery not in _DELIVERIES:
             raise ValueError(f"delivery must be one of {list(_DELIVERIES)}, got {delivery!r}")
@@ -390,6 +403,8 @@ class FlightRecorder:
         self._linger_ns = _seconds_to_ns("linger", linger)
         self._dedup_ns = _seconds_to_ns("dedup_interval", dedup_interval)
         self._max_per_minute = max_incidents_per_minute
+        self._learn = baseline
+        self._baseline_ns = _seconds_to_ns("baseline_interval", baseline_interval)
         self._fingerprint = fingerprint if fingerprint is not None else _default_fingerprint
         self._idgen: IdGenerator = (
             id_generator if id_generator is not None else default_id_generator
@@ -427,6 +442,8 @@ class FlightRecorder:
         self._fingerprints: OrderedDict[str, list[int]] = OrderedDict()
         self._window_start = 0
         self._window_count = 0
+        # What successful executions look like, per root operation (DIAG-019).
+        self._baselines = Baselines(self._baseline_ns) if self._learn else None
         # Background delivery (DIAG-017): created on the first incident.
         self._mailbox: _Mailbox | None = None
         self._courier: threading.Thread | None = None
@@ -447,6 +464,8 @@ class FlightRecorder:
         sink = self._sink
         single: Record | None = None
         backlog: list[Record] | None = None
+        learn_from: list[Record] | None = None
+        raised: str | None = None
         incidents: list[Incident] = []
         with self._lock:
             counters = self._counters
@@ -483,6 +502,7 @@ class FlightRecorder:
                         opened = self._open_incident(record, key, group, fingerprint, now)
                         if opened is not None:
                             incidents.append(opened)
+                            raised = opened.incident_id
                 if sink is not None:
                     if hot:
                         entry.delivered = True
@@ -495,11 +515,28 @@ class FlightRecorder:
                 counters["forwarded"] += 1
                 single = record
 
+            baselines = self._baselines
+            if (
+                baselines is not None
+                and record.execution_id == key
+                and record.severity_number < _ERROR
+                and group.hot_until == 0
+                and is_completion(record)
+                and baselines.due(record.event, now)
+            ):
+                # A root that succeeded and never triggered: a sample of what works.
+                learn_from = [item.record for item in group.entries]
+
             if self._background and incidents:
                 # Hand over under the lock, so the courier sees the deliveries of one
                 # incident in the order they were made.
                 self._post(incidents)
                 incidents = []
+
+        if learn_from is not None and baselines is not None:
+            baselines.learn(record.event, learn_from, now)
+        if raised is not None:
+            notify(raised)  # on the emitting thread, so in the unit of work's context
 
         try:
             if sink is not None:
@@ -744,6 +781,7 @@ class FlightRecorder:
                 truncated=truncated,
                 deadline=now + self._linger_ns,
                 room=limit - len(opening),
+                root=key,
             )
             self._open.append(collecting)
         return Incident(
@@ -754,7 +792,14 @@ class FlightRecorder:
             suppressed=suppressed,
             truncated=truncated,
             final=not collects,
+            baseline=self._baseline_for(opening, key),
         )
+
+    def _baseline_for(self, records: tuple[Record, ...], root: str | None) -> Sketch | None:
+        baselines = self._baselines
+        if baselines is None:
+            return None
+        return baselines.get(root_operation(records, root))
 
     def _within_rate(self, now: int) -> bool:
         if now - self._window_start >= _MINUTE_NS:
@@ -768,14 +813,16 @@ class FlightRecorder:
     def _settle(self, collecting: _Open) -> Incident:
         """Close a collecting incident and return its final form."""
         collecting.done = True
+        records = collecting.opening + tuple(collecting.aftermath)
         incident = Incident(
             incident_id=collecting.incident_id,
             fingerprint=collecting.fingerprint,
-            records=collecting.opening + tuple(collecting.aftermath),
+            records=records,
             trigger_index=len(collecting.opening) - 1,
             suppressed=collecting.suppressed,
             truncated=collecting.truncated + collecting.overflow,
             final=True,
+            baseline=self._baseline_for(records, collecting.root),
         )
         collecting.opening = ()  # release the records now, not when the deadline passes
         collecting.aftermath = []
@@ -915,6 +962,10 @@ class IncidentDirectory:
         fsync: Also force each document to the storage device before it is renamed
             into place, so that it survives a power loss and not just the death of the
             process. Costs a disk round trip per delivery.
+        key: Seal each document with an HMAC-SHA256 made with this key instead of a
+            plain digest (DIAG-020), so that whoever holds the key can verify it came,
+            unchanged, from this handler (``python -m obslog verify``).
+        key_id: Names the key in each document, for whoever verifies it.
     """
 
     #: Writes between two listings of the directory.
@@ -927,6 +978,8 @@ class IncidentDirectory:
         max_files: int = 200,
         indent: int | None = None,
         fsync: bool = False,
+        key: bytes | None = None,
+        key_id: str | None = None,
     ) -> None:
         if max_files < 1:
             raise ValueError(f"max_files must be >= 1, got {max_files}")
@@ -934,6 +987,8 @@ class IncidentDirectory:
         self._max_files = max_files
         self._indent = indent
         self._fsync = fsync
+        self._key = key
+        self._key_id = key_id
         self._lock = threading.Lock()
         # File names, oldest first, as of the last listing plus what was written since.
         self._index: OrderedDict[str, None] = OrderedDict()
@@ -946,7 +1001,9 @@ class IncidentDirectory:
         return self._path
 
     def __call__(self, incident: Incident) -> None:
-        payload = incident.to_json(indent=self._indent).encode("utf-8")
+        payload = incident.to_json(indent=self._indent, key=self._key, key_id=self._key_id).encode(
+            "utf-8"
+        )
         # Never let an incident id choose where the file goes.
         name = _UNSAFE_NAME.sub("_", incident.incident_id) or "incident"
         filename = f"{name}.json"

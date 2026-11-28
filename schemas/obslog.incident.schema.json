@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://obslog.dev/schemas/obslog.incident.schema.json",
   "title": "obslog Incident",
-  "description": "The evidence captured for one failure of one execution tree: a single, deterministic, self-contained document for an external AI agent or a human. Produced by obslog.diagnostics.FlightRecorder / Incident. Every record appears exactly once; the executions outline refers to records by index. See PRODUCT.md section 13 (DIAG-011, DIAG-012).",
+  "description": "The evidence captured for one failure of one execution tree: a single, deterministic, self-contained document for an external AI agent or a human. Produced by obslog.diagnostics.FlightRecorder / Incident. Every record appears exactly once; the executions outline refers to records by index. See PRODUCT.md section 13 (DIAG-011, DIAG-012, DIAG-019, DIAG-020). Version 1.1 added the optional baseline and integrity sections.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -23,7 +23,7 @@
     "incident_version": {
       "type": "string",
       "description": "Incident schema version, independent of the Record and bundle schema versions.",
-      "examples": ["1.0"]
+      "examples": ["1.1"]
     },
     "incident_id": {
       "type": "string",
@@ -99,6 +99,67 @@
       "type": "array",
       "description": "Every captured record exactly once, in emission order.",
       "items": { "$ref": "https://obslog.dev/schemas/obslog.record.schema.json" }
+    },
+    "baseline": {
+      "type": "object",
+      "description": "Added in 1.1 (DIAG-019). How this execution differs from recent successful executions of the same root operation, as the recorder sampled them. Present only when there were some. Compares event names, field names and values for equality; it does not interpret them.",
+      "additionalProperties": false,
+      "required": ["operation", "runs", "changed", "missing_steps", "unexpected_steps"],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "description": "The root operation whose successful executions were sampled."
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many successful executions were sampled."
+        },
+        "changed": {
+          "type": "array",
+          "description": "Fields whose value was the same in every sampled successful execution (at least two) and is different here: the first place to look.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["event", "field", "baseline", "value", "record"],
+            "properties": {
+              "event": { "type": "string" },
+              "field": { "type": "string", "description": "A metadata key of that event." },
+              "baseline": { "description": "The value in the successful executions." },
+              "value": { "description": "The value here." },
+              "record": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Index into records of the first record carrying it."
+              }
+            }
+          }
+        },
+        "missing_steps": {
+          "type": "array",
+          "description": "Events the successful executions emitted that this one did not reach, in their order.",
+          "items": { "type": "string" }
+        },
+        "unexpected_steps": {
+          "type": "array",
+          "description": "Events this execution emitted that the successful ones never did.",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "integrity": {
+      "type": "object",
+      "description": "Added in 1.1 (DIAG-020). A digest of the rest of the document in its canonical form (sorted keys, separators ',' and ':', UTF-8, non-ASCII unescaped). sha256 detects damage and casual editing; hmac-sha256 is computed with a key and shows the document comes, unchanged, from a holder of that key.",
+      "additionalProperties": false,
+      "required": ["algorithm", "digest"],
+      "properties": {
+        "algorithm": { "enum": ["sha256", "hmac-sha256"] },
+        "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "key_id": {
+          "type": "string",
+          "description": "Names the key an hmac-sha256 digest was made with."
+        }
+      }
     }
   },
   "$defs": {

@@ -38,7 +38,7 @@ def test_top_level_exports_are_exactly_the_documented_ones() -> None:
 
 
 def test_each_documented_submodule_exports_what_it_documents() -> None:
-    for name in ("sinks", "processors", "diagnostics", "testing"):
+    for name in ("sinks", "processors", "diagnostics", "testing", "integrations"):
         module = getattr(obslog, name)
         documented = _documented(f"obslog.{name}")
         assert documented <= set(module.__all__), name
