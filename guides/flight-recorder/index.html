@@ -1,0 +1,2343 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Evidence for the failures you need to explain. A Python logging SDK with a flight recorder inside.">
+      
+      
+      
+      
+        <link rel="prev" href="../../tutorials/getting-started/">
+      
+      
+        <link rel="next" href="../crash-ring/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Flight recorder - obslog</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#flight-recorder-guide" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="obslog" class="md-header__button md-logo" aria-label="obslog" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            obslog
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Flight recorder
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/vivirony955/obslog" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="obslog" class="md-nav__button md-logo" aria-label="obslog" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    obslog
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/vivirony955/obslog" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flight recorder
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flight recorder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#quick-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quick start
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#without-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Without code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-decides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it decides
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#incidents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Incidents
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Incidents">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-document" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The document
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#triggers-and-fingerprints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Triggers and fingerprints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#staying-safe-under-load" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Staying safe under load
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-handlers-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where handlers run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-differs-from-success" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What differs from success
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#integrity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Integrity
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#redaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Redaction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evidence-on-demand" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence on demand
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-costs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it costs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#across-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Across services
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#after-the-fact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After the fact
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crash-ring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Surviving a kill (crash ring)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evidence-drills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing your evidence (drills)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stored-logs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with stored logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redaction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../production/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins & Integrations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Explanation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Explanation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/use-cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Where obslog fits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    obslog and other tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Does it help? The evidence benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/ai-diagnostics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design decisions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0001-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0001 Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0002-root-execution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002 Root execution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0003-flight-recorder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0003 Flight recorder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0004-stored-evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 Stored evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0005-record-construction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0005 Record construction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0006-production-hardening/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0006 Production hardening
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0007-evidence-beyond-the-process/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0007 Evidence beyond the process
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/stability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API stability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/record-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Record schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Releasing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#quick-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quick start
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#without-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Without code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-decides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it decides
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#incidents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Incidents
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Incidents">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-document" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The document
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#triggers-and-fingerprints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Triggers and fingerprints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#staying-safe-under-load" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Staying safe under load
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-handlers-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where handlers run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-differs-from-success" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What differs from success
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#integrity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Integrity
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#redaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Redaction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evidence-on-demand" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence on demand
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-it-costs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it costs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#across-services" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Across services
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#after-the-fact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After the fact
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="flight-recorder-guide">Flight Recorder Guide<a class="headerlink" href="#flight-recorder-guide" title="Permanent link">&para;</a></h1>
+<p>The detail that explains a failure — <code>DEBUG</code> records, inputs, each step of a call — is
+the detail production systems cannot afford to ship all the time. The <strong>flight recorder</strong>
+keeps that detail in bounded memory and ships it only for the executions that fail
+(PRODUCT.md §13.1, <code>DIAG-009..014</code>; rationale in
+<a href="../../adr/ADR-0003-flight-recorder/">ADR-0003</a>).</p>
+<p>For every execution that fails you get two things:</p>
+<ul>
+<li>its full detail <strong>in the log stream</strong>, released ahead of the error;</li>
+<li>an <strong>incident</strong>: one self-contained, redacted document for an AI agent or a human.</li>
+</ul>
+<p>Executions that succeed cost you only the level you already ship.</p>
+<h2 id="quick-start">Quick start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">obslog</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">obslog.diagnostics</span><span class="w"> </span><span class="kn">import</span> <span class="n">FlightRecorder</span><span class="p">,</span> <span class="n">IncidentDirectory</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">obslog.processors</span><span class="w"> </span><span class="kn">import</span> <span class="n">Redact</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">obslog.sinks</span><span class="w"> </span><span class="kn">import</span> <span class="n">Stream</span>
+
+<span class="n">recorder</span> <span class="o">=</span> <span class="n">FlightRecorder</span><span class="p">(</span>
+    <span class="n">Stream</span><span class="p">(),</span>  <span class="c1"># the live stream</span>
+    <span class="n">live_level</span><span class="o">=</span><span class="s2">"INFO"</span><span class="p">,</span>  <span class="c1"># shipped as it happens</span>
+    <span class="n">on_incident</span><span class="o">=</span><span class="n">IncidentDirectory</span><span class="p">(</span><span class="s2">"incidents"</span><span class="p">),</span>  <span class="c1"># one document per failure</span>
+<span class="p">)</span>
+<span class="n">obslog</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span>
+    <span class="n">level</span><span class="o">=</span><span class="s2">"DEBUG"</span><span class="p">,</span>  <span class="c1"># the capture level: what is built and retained</span>
+    <span class="n">sinks</span><span class="o">=</span><span class="p">[</span><span class="n">recorder</span><span class="p">],</span>
+    <span class="n">processors</span><span class="o">=</span><span class="p">[</span><span class="n">Redact</span><span class="p">([</span><span class="s2">"password"</span><span class="p">,</span> <span class="s2">"token"</span><span class="p">,</span> <span class="s2">"card"</span><span class="p">])],</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Then log as usual. Scope each unit of work so its records form one execution tree:</p>
+<div class="highlight"><pre><span></span><code><span class="n">log</span> <span class="o">=</span> <span class="n">obslog</span><span class="o">.</span><span class="n">get_logger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="k">with</span> <span class="n">log</span><span class="o">.</span><span class="n">operation</span><span class="p">(</span><span class="s2">"handle_order"</span><span class="p">)</span> <span class="k">as</span> <span class="n">op</span><span class="p">:</span>
+    <span class="n">op</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">order_id</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span>
+    <span class="n">log</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"cart.loaded"</span><span class="p">,</span> <span class="n">items</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>  <span class="c1"># retained; shipped only if this order fails</span>
+    <span class="n">charge</span><span class="p">()</span>
+</code></pre></div>
+<p>The provider level is the <strong>capture level</strong> — a record has to be built to be retained —
+and <code>live_level</code> decides what is shipped as it happens. Put every live sink <em>behind</em> the
+recorder (<code>FlightRecorder(Multi(a, b))</code>); a sink beside it receives the capture level.</p>
+<h2 id="without-code">Without code<a class="headerlink" href="#without-code" title="Permanent link">&para;</a></h2>
+<p>For an application that loads its configuration with <code>configure_from_file()</code> or
+<code>configure_from_env()</code>, a platform team can switch the recorder on from outside
+(<code>CFG-009</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="nt">level</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">INFO</span><span class="w">            </span><span class="c1"># shipped as it happens</span>
+<span class="nt">capture_level</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DEBUG</span><span class="w">   </span><span class="c1"># retained, released when an execution fails</span>
+<span class="nt">incident_dir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/var/log/checkout/incidents</span>
+<span class="nt">redact</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">password</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">token</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">card</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="nv">OBSLOG_CAPTURE_LEVEL</span><span class="o">=</span>DEBUG<span class="w"> </span><span class="nv">OBSLOG_INCIDENT_DIR</span><span class="o">=</span>/var/log/checkout/incidents
+</code></pre></div>
+<p><code>incident_dir</code> on its own keeps the provider at <code>level</code> and still writes an incident per
+failure — the cheapest way to start. Neither key can be combined with <code>sample_rate</code>:
+sampling would throw away the evidence the recorder exists to keep.</p>
+<h2 id="how-it-decides">How it decides<a class="headerlink" href="#how-it-decides" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Execution tree</strong></td>
+<td>All records of one unit of work: a root execution and the scopes nested under it. Identified by <code>root_execution</code>, or <code>execution_id</code> for the root itself. Records with no execution share one <em>unscoped</em> tree.</td>
+</tr>
+<tr>
+<td><strong>Live level</strong></td>
+<td>Records at or above it are forwarded as they are emitted.</td>
+</tr>
+<tr>
+<td><strong>Trigger</strong></td>
+<td>What marks a failure. A level (<code>ERROR</code> by default) or a predicate.</td>
+</tr>
+<tr>
+<td><strong>Release</strong></td>
+<td>On a trigger, the tree's retained records are forwarded in emission order, ahead of the trigger. Nothing is ever forwarded twice.</td>
+</tr>
+<tr>
+<td><strong>Linger</strong></td>
+<td>For this many seconds after a trigger the tree stays verbose, and further triggers in it are the same incident.</td>
+</tr>
+</tbody>
+</table>
+<p>Released records arrive in the stream after later ones. Their timestamps are unchanged,
+so order by timestamp, not by arrival.</p>
+<h2 id="incidents">Incidents<a class="headerlink" href="#incidents" title="Permanent link">&para;</a></h2>
+<p>An incident is delivered to your handlers <strong>twice, under one <code>incident_id</code></strong>:</p>
+<ol>
+<li><strong>At the trigger</strong> (<code>final=False</code>), synchronously, before the failure propagates any
+   further. If the process dies a moment later, this much is already safe.</li>
+<li><strong>When the tree has settled</strong> (<code>final=True</code>), now including what followed the
+   trigger: the failure unwinding through the enclosing scopes, and your own error
+   record with its stable <code>error_code</code>.</li>
+</ol>
+<p>A tree settles when its root <code>operation()</code> completes; otherwise when <code>linger</code> has passed
+(noticed when the next record arrives); otherwise on <code>recorder.flush()</code>, <code>close()</code>, or
+interpreter exit. When nothing can follow — <code>linger=0</code>, or the trigger <em>is</em> the root
+operation failing — there is a single, final delivery.</p>
+<p><code>IncidentDirectory</code> handles both: the file is named after the incident id, so the final
+document replaces the first. Writes are atomic and the directory is bounded
+(<code>max_files</code>). A handler of your own decides which delivery it wants:</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">notify</span><span class="p">(</span><span class="n">incident</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">incident</span><span class="o">.</span><span class="n">final</span><span class="p">:</span>
+        <span class="k">return</span>  <span class="c1"># wait for the complete evidence</span>
+    <span class="n">send_to_agent</span><span class="p">(</span><span class="n">incident</span><span class="o">.</span><span class="n">to_json</span><span class="p">())</span>
+
+
+<span class="n">recorder</span> <span class="o">=</span> <span class="n">FlightRecorder</span><span class="p">(</span><span class="n">Stream</span><span class="p">(),</span> <span class="n">on_incident</span><span class="o">=</span><span class="p">[</span><span class="n">IncidentDirectory</span><span class="p">(</span><span class="s2">"incidents"</span><span class="p">),</span> <span class="n">notify</span><span class="p">])</span>
+</code></pre></div>
+<p>Handlers run on the emitting thread. Keep them quick, or hand off to a queue. A handler
+that raises is isolated and counted; it never reaches your call site.</p>
+<h3 id="the-document">The document<a class="headerlink" href="#the-document" title="Permanent link">&para;</a></h3>
+<p><code>incident.to_json()</code> produces a deterministic document
+(schema: <code>schemas/obslog.incident.schema.json</code>). Abbreviated:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"incident_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"incident_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"18e7507adf105f2c91da2f979de3a5b3"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"fingerprint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"charge:TimeoutError"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"final"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"root"</span><span class="p">:</span><span class="w"> </span><span class="s2">"18e75012d6a477645a9c0460e46884c0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"trigger"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"18e7…84c0"</span><span class="p">,</span><span class="w"> </span><span class="s2">"18e7…8908"</span><span class="p">,</span><span class="w"> </span><span class="s2">"18e7…f9fc"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"error_codes"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"GATEWAY_TIMEOUT"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"resource"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"service.name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"checkout"</span><span class="p">,</span><span class="w"> </span><span class="nt">"host.name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"web-3"</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"stats"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"record_count"</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="nt">"execution_count"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">"truncated"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"suppressed"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"executions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"execution_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"18e7…84c0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"operation"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"open"</span><span class="p">,</span><span class="w"> </span><span class="nt">"records"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"children"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"operation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"checkout"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"error"</span><span class="p">,</span><span class="w"> </span><span class="nt">"records"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">4</span><span class="p">],</span>
+<span class="w">          </span><span class="nt">"children"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"operation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"charge"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"error"</span><span class="p">,</span><span class="w"> </span><span class="nt">"records"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">]}]</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"records"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"… each captured record once, in emission order …"</span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>It is built for a reader with a finite context window:</p>
+<ul>
+<li>every record appears <strong>once</strong>; <code>executions</code> is an outline that points at records by
+  index and says whether each scope finished (<code>ok</code>, <code>error</code>) or was still <code>open</code>;</li>
+<li><code>trigger</code> and <code>path</code> say where the program was when the failure was observed;</li>
+<li><code>error_codes</code> lists the stable join keys to route and cluster by;</li>
+<li><code>resource</code> is stated once instead of on every record;</li>
+<li><code>truncated</code> and <code>suppressed</code> say what is <strong>missing</strong> — see below.</li>
+</ul>
+<p>Records inside the document are ordinary Records, so a consumer that knows the Record
+schema needs nothing new to read them. <code>incident.bundle()</code> gives the same evidence as a
+classic diagnostic bundle.</p>
+<h2 id="triggers-and-fingerprints">Triggers and fingerprints<a class="headerlink" href="#triggers-and-fingerprints" title="Permanent link">&para;</a></h2>
+<p>A trigger can be any predicate over a record. Slow operations are a natural one, since an
+operation's completion record carries <code>duration_ns</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="n">SLOW</span> <span class="o">=</span> <span class="mi">2_000_000_000</span>  <span class="c1"># two seconds, in nanoseconds</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">failed_or_slow</span><span class="p">(</span><span class="n">record</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">record</span><span class="o">.</span><span class="n">severity_number</span> <span class="o">&gt;=</span> <span class="n">obslog</span><span class="o">.</span><span class="n">Level</span><span class="o">.</span><span class="n">ERROR</span> <span class="ow">or</span> <span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">duration_ns</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">SLOW</span>
+
+
+<span class="n">recorder</span> <span class="o">=</span> <span class="n">FlightRecorder</span><span class="p">(</span><span class="n">Stream</span><span class="p">(),</span> <span class="n">trigger</span><span class="o">=</span><span class="n">failed_or_slow</span><span class="p">)</span>
+</code></pre></div>
+<p>The <strong>fingerprint</strong> groups incidents of the same kind. By default it is the trigger's
+<code>event</code> plus its <code>error_code</code> (or the error type): <code>charge:GW_TIMEOUT</code>. Pass
+<code>fingerprint=</code> to group differently.</p>
+<h2 id="staying-safe-under-load">Staying safe under load<a class="headerlink" href="#staying-safe-under-load" title="Permanent link">&para;</a></h2>
+<p>A failure storm is when a system can least afford extra work, so the recorder is built
+not to amplify one (<code>DIAG-012</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>What it bounds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_records</code></td>
+<td>10,000</td>
+<td>Retained records in total. The least recently active trees are evicted first.</td>
+</tr>
+<tr>
+<td><code>max_bytes</code></td>
+<td>32 MB</td>
+<td>The estimated memory of retained records, enforced the same way. A tree over it on its own loses its oldest records.</td>
+</tr>
+<tr>
+<td><code>max_records_per_tree</code></td>
+<td>1,000</td>
+<td>One tree. Its oldest records are dropped first.</td>
+</tr>
+<tr>
+<td><code>max_incident_records</code></td>
+<td>500</td>
+<td>One incident document. The failing execution, its ancestors and descendants are kept first; a quarter is held back for what follows the trigger.</td>
+</tr>
+<tr>
+<td><code>linger</code></td>
+<td>10 s</td>
+<td>One failure unwinding through nested scopes is one incident.</td>
+</tr>
+<tr>
+<td><code>dedup_interval</code></td>
+<td>60 s</td>
+<td>At most one incident per fingerprint in this interval.</td>
+</tr>
+<tr>
+<td><code>max_incidents_per_minute</code></td>
+<td>30</td>
+<td>All incidents, whatever their fingerprint.</td>
+</tr>
+</tbody>
+</table>
+<p>Nothing is dropped silently. An incident's <code>truncated</code> counts records of its tree that a
+limit removed, and <code>suppressed</code> counts incidents with the same fingerprint that were
+withheld since the last one — which also tells you how often the failure is recurring.
+<code>recorder.stats()</code> reports the same for the recorder as a whole:</p>
+<div class="highlight"><pre><span></span><code><span class="n">recorder</span><span class="o">.</span><span class="n">stats</span><span class="p">()</span>
+<span class="c1"># {'buffered': 812, 'bytes': 701440, 'trees': 37, 'open': 1, 'pending': 0,</span>
+<span class="c1">#  'forwarded': 15230, 'released': 96, 'triggers': 9, 'incidents': 4,</span>
+<span class="c1">#  'coalesced': 4, 'suppressed': 1, 'dropped': 0, 'handler_errors': 0,</span>
+<span class="c1">#  'undelivered': 0}</span>
+</code></pre></div>
+<p>A record with a few short fields takes about 1 KB; one carrying a large payload takes
+what the payload takes, which is why memory is bounded in bytes as well as in records.
+The size is an estimate — the text and containers a record carries, within about 30% —
+and costs 0.4–1.5 µs per retained record; <code>max_bytes=None</code> turns it off. Lower both
+bounds on a constrained device.</p>
+<h2 id="where-handlers-run">Where handlers run<a class="headerlink" href="#where-handlers-run" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th><code>delivery=</code></th>
+<th>Handlers run</th>
+<th>Trade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"inline"</code> (default)</td>
+<td>on the thread that logged the record, before the call returns</td>
+<td>The first delivery is durable at once, even if the process dies next; the request waits for the handler.</td>
+</tr>
+<tr>
+<td><code>"background"</code></td>
+<td>on one thread owned by the recorder</td>
+<td>Nothing waits for a handler, and a window that passes while the process is quiet still settles; up to 256 incidents queue, beyond that they are counted as <code>undelivered</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Either way the two deliveries of an incident arrive in order, and <code>flush()</code> returns
+once they are out — or, for a handler that never returns, after five seconds.</p>
+<h2 id="what-differs-from-success">What differs from success<a class="headerlink" href="#what-differs-from-success" title="Permanent link">&para;</a></h2>
+<p>An incident shows what the failing execution did. To see what is <em>unusual</em> about it you
+need to know what normal looks like — and the recorder has just watched the same
+operation succeed. It samples successful executions of each root operation (at most one
+per operation per <code>baseline_interval</code>, a second by default) and each incident carries a
+<code>baseline</code> section:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">"baseline"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"operation"</span><span class="p">:</span><span class="w"> </span><span class="s2">"handle_request"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"runs"</span><span class="p">:</span><span class="w"> </span><span class="mi">14</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"changed"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"event"</span><span class="p">:</span><span class="w"> </span><span class="s2">"router.shard_selected"</span><span class="p">,</span><span class="w"> </span><span class="nt">"field"</span><span class="p">:</span><span class="w"> </span><span class="s2">"map_version"</span><span class="p">,</span>
+<span class="w">     </span><span class="nt">"baseline"</span><span class="p">:</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">41</span><span class="p">,</span><span class="w"> </span><span class="nt">"record"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"missing_steps"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"db.pool.acquire"</span><span class="p">,</span><span class="w"> </span><span class="s2">"payload.parsed"</span><span class="p">,</span><span class="w"> </span><span class="s2">"price.computed"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"unexpected_steps"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>changed</code> lists fields whose value was the same in every sampled successful
+  execution, and is different here. Values that vary between successful runs — ids,
+  counters, timestamps — are noticed and never compared.</li>
+<li><code>missing_steps</code> are events the successful executions emitted that this one did not
+  reach; <code>unexpected_steps</code>, events they never emitted.</li>
+</ul>
+<p>On the <a href="../../explanation/evidence/">evidence benchmark</a> it names the field that reveals
+the cause in 8 of 8 faults, among 1.2 flagged fields on average.</p>
+<p>It compares names and values for equality and nothing else — it does not know what a
+field means. With only a few samples (<code>runs</code>), a value can be the same by chance and be
+flagged when it differs; weigh <code>changed</code> by <code>runs</code>. Turn it off with <code>baseline=False</code>.</p>
+<h2 id="integrity">Integrity<a class="headerlink" href="#integrity" title="Permanent link">&para;</a></h2>
+<p>Every incident document ends with an <code>integrity</code> section: a SHA-256 of the rest of the
+document, which shows it has not been damaged or edited since it was written. With a key
+it is an HMAC instead, which also shows who wrote it:</p>
+<div class="highlight"><pre><span></span><code><span class="n">IncidentDirectory</span><span class="p">(</span><span class="s2">"incidents"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">secret</span><span class="p">,</span> <span class="n">key_id</span><span class="o">=</span><span class="s2">"prod-2026-11"</span><span class="p">)</span>
+</code></pre></div>
+<p>or <code>OBSLOG_INCIDENT_KEY</code>. Check documents with <code>python -m obslog verify</code> (see
+<a href="../stored-logs/">Working with stored logs</a>) or <code>obslog.diagnostics.verify_incident</code>.</p>
+<h2 id="redaction">Redaction<a class="headerlink" href="#redaction" title="Permanent link">&para;</a></h2>
+<p>The recorder does not redact; it does not need to. Processors run in front of it, so
+everything it retains, releases, or writes into an incident is already redacted
+(<code>NFR-SEC-002</code>) — including secrets inside exception messages and tracebacks. An
+incident is meant to leave the process: read the <a href="../redaction/">Redaction guide</a> for
+what <code>Redact</code> recognizes and what it cannot.</p>
+<h2 id="evidence-on-demand">Evidence on demand<a class="headerlink" href="#evidence-on-demand" title="Permanent link">&para;</a></h2>
+<p>For unhandled exceptions and stop signals, <code>obslog.install_hooks()</code> is usually all you
+need: it records them, and the recorder triggers on that record like any other (see the
+<a href="../production/">Production checklist</a>).</p>
+<p><code>snapshot()</code> returns what is retained as an incident, without a trigger — for a "report
+a problem" action, a health endpoint, or a hook of your own. It is returned, not
+delivered:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+
+<span class="n">incidents</span> <span class="o">=</span> <span class="n">IncidentDirectory</span><span class="p">(</span><span class="s2">"incidents"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">on_crash</span><span class="p">(</span><span class="n">exc_type</span><span class="p">,</span> <span class="n">exc</span><span class="p">,</span> <span class="n">traceback</span><span class="p">):</span>
+    <span class="n">evidence</span> <span class="o">=</span> <span class="n">recorder</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">reason</span><span class="o">=</span><span class="s2">"unhandled-exception"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">evidence</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">incidents</span><span class="p">(</span><span class="n">evidence</span><span class="p">)</span>
+    <span class="n">sys</span><span class="o">.</span><span class="n">__excepthook__</span><span class="p">(</span><span class="n">exc_type</span><span class="p">,</span> <span class="n">exc</span><span class="p">,</span> <span class="n">traceback</span><span class="p">)</span>
+
+
+<span class="n">sys</span><span class="o">.</span><span class="n">excepthook</span> <span class="o">=</span> <span class="n">on_crash</span>
+</code></pre></div>
+<p><code>recorder.snapshot(execution_id)</code> covers one execution tree; with no argument it covers
+the most recent records of every tree.</p>
+<h2 id="what-it-costs">What it costs<a class="headerlink" href="#what-it-costs" title="Permanent link">&para;</a></h2>
+<p>The recorder trades CPU for volume: a retained record is never serialized or written,
+but it is still built. On a workload of 2,000 requests with 20 <code>DEBUG</code> and 3 <code>INFO</code>
+records each, 2% failing (CPython 3.13, one machine):</p>
+<table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th style="text-align: right;">Bytes shipped</th>
+<th style="text-align: right;">CPU per request</th>
+<th>Detail when it fails</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DEBUG</code> always on</td>
+<td style="text-align: right;">22.5 MB</td>
+<td style="text-align: right;">321 µs</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>INFO</code> only</td>
+<td style="text-align: right;">3.9 MB</td>
+<td style="text-align: right;">82 µs</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Flight recorder</td>
+<td style="text-align: right;">4.3 MB</td>
+<td style="text-align: right;">233 µs</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p>That is 81% less volume than always-on <code>DEBUG</code>, with the detail kept for every failure —
+at 27% less CPU than always-on <code>DEBUG</code>, and about 2.8 times the CPU of <code>INFO</code>-only
+logging: roughly 7 µs for each record that is retained instead of skipped. If CPU is
+your constraint, capture at <code>INFO</code> and keep the incidents. Measure on your own workload
+with <code>pytest tests/benchmarks -m benchmark</code>.</p>
+<p>Three things to know:</p>
+<ul>
+<li><strong>Scope executions to units of work.</strong> One execution for the life of a process is one
+  tree: a single ring of evidence, all made verbose by one failure.</li>
+<li><strong>An <code>operation()</code> root settles at once; a <code>context()</code> root waits for <code>linger</code>.</strong> A
+  tree rooted by <code>obslog.context(execution_id=...)</code> has no completion record to mark its
+  end. For web requests, <code>ASGICorrelationMiddleware(app, access_log=True)</code> makes each
+  request a root operation.</li>
+<li><strong>Ambient context does not cross into <code>ThreadPoolExecutor</code> workers by itself.</strong> Submit
+  work as <code>executor.submit(obslog.propagate(fn), …)</code>, or the worker's records form a
+  tree of their own.</li>
+</ul>
+<h2 id="across-services">Across services<a class="headerlink" href="#across-services" title="Permanent link">&para;</a></h2>
+<p>When a request fails in a service you call, the incident is over there and your own
+trail is over here. Name the incident in the response, and link it on your side:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># the service you call</span>
+<span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">ASGICorrelationMiddleware</span><span class="p">,</span> <span class="n">incident_header</span><span class="o">=</span><span class="s2">"x-obslog-incident"</span><span class="p">)</span>
+
+<span class="c1"># your side, with any HTTP client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">obslog.integrations</span><span class="w"> </span><span class="kn">import</span> <span class="n">downstream_incident</span>
+
+<span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">order</span><span class="p">)</span>
+<span class="n">downstream_incident</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span> <span class="n">service</span><span class="o">=</span><span class="s2">"inventory"</span><span class="p">)</span>
+</code></pre></div>
+<p><code>downstream_incident</code> logs <code>downstream.incident</code> with the other side's id, at <code>ERROR</code> by
+default, so your recorder captures your own trail too: two incidents, joined by that id.
+For other kinds of work — a job and its queue, say — <code>watch_incidents()</code> gives you the
+ids of the incidents a block of code raised.</p>
+<h2 id="after-the-fact">After the fact<a class="headerlink" href="#after-the-fact" title="Permanent link">&para;</a></h2>
+<p>The same analysis runs on logs that were already written — a file, a container's log,
+an export from a log store:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>obslog<span class="w"> </span>incidents<span class="w"> </span>app.jsonl<span class="w"> </span>-o<span class="w"> </span>incidents/
+</code></pre></div>
+<p>See <a href="../stored-logs/">Working with stored logs</a>. An offline incident holds what was
+stored; the <code>DEBUG</code> detail of a failed execution is only there if a live recorder
+released it.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

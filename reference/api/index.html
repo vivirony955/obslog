@@ -1,0 +1,7709 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Evidence for the failures you need to explain. A Python logging SDK with a flight recorder inside.">
+      
+      
+      
+      
+        <link rel="prev" href="../../adr/ADR-0007-evidence-beyond-the-process/">
+      
+      
+        <link rel="next" href="../stability/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Public API - obslog</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#public-api" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="obslog" class="md-header__button md-logo" aria-label="obslog" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            obslog
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Public API
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/vivirony955/obslog" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="obslog" class="md-nav__button md-logo" aria-label="obslog" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    obslog
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/vivirony955/obslog" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/flight-recorder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flight recorder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/crash-ring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Surviving a kill (crash ring)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/evidence-drills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing your evidence (drills)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/stored-logs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with stored logs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/redaction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redaction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/production/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins & Integrations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/migration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Explanation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Explanation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/use-cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Where obslog fits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    obslog and other tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Does it help? The evidence benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/ai-diagnostics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design decisions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0001-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0001 Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0002-root-execution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002 Root execution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0003-flight-recorder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0003 Flight recorder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0004-stored-evidence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0004 Stored evidence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0005-record-construction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0005 Record construction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0006-production-hardening/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0006 Production hardening
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-0007-evidence-beyond-the-process/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0007 Evidence beyond the process
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#top-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Top level
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.get_logger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        get_logger
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.configure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        configure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.configure_from_file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        configure_from_file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.configure_from_env" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        configure_from_env
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.configure_from_mapping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        configure_from_mapping
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.propagate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        propagate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.new_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        new_id
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.lazy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        lazy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flush
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.shutdown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        shutdown
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.install_hooks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        install_hooks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#logger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logger
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.Logger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logger
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Logger">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.bind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bind
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.try_unbind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        try_unbind
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.trace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        trace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.debug" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        debug
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        info
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.warning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        warning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.error" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        error
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.critical" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        critical
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        log
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.operation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        operation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Level
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.Level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Level
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Level">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Level.severity_number" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        severity_number
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Level.severity_text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        severity_text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Level.parse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parse
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#telemetry-provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Telemetry provider
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.Telemetry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Telemetry
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Telemetry">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Telemetry.get_logger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        get_logger
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Telemetry.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flush
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Telemetry.shutdown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        shutdown
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Telemetry.stats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stats
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sinks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sinks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.sinks.File" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="File">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.sinks.File.path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.sinks.File.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flush
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.sinks.File.close" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        close
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.sinks.Batching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Batching
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Batching">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.sinks.Batching.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flush
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.sinks.Batching.close" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        close
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#processors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Processors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.processors.Redact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Redact
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.processors.Sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sample
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#flight-recorder-and-incidents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flight recorder and incidents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.FlightRecorder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FlightRecorder
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="FlightRecorder">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.FlightRecorder.emit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        emit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.FlightRecorder.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flush
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.FlightRecorder.close" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        close
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.FlightRecorder.snapshot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        snapshot
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.FlightRecorder.stats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stats
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.Incident" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Incident
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Incident">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.Incident.trigger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        trigger
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.Incident.root" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        root
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.Incident.to_dict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        to_dict
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.Incident.to_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        to_json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.Incident.bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bundle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.IncidentDirectory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IncidentDirectory
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="IncidentDirectory">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.IncidentDirectory.path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        path
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.verify_incident" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        verify_incident
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.watch_incidents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        watch_incidents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#crash-ring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Crash ring
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.CrashRing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CrashRing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CrashRing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.CrashRing.path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.CrashRing.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flush
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.CrashRing.close" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        close
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.CrashRing.stats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stats
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.read_ring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        read_ring
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stored-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stored records
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.read_records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        read_records
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.find_incidents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        find_incidents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.summarize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        summarize
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evidence-drills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence drills
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.testing.drill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        drill
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="drill">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.DrillFault" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DrillFault
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.DrillReport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DrillReport
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DrillReport">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.DrillReport.coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        coverage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.DrillReport.assert_complete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        assert_complete
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.DrillResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DrillResult
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DrillResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.DrillResult.complete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        complete
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.drill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        drill
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.testing.DrillReport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DrillReport
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DrillReport">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.DrillReport.coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        coverage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.DrillReport.assert_complete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        assert_complete
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.testing.DrillResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DrillResult
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DrillResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.DrillResult.complete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        complete
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.testing.DrillFault" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DrillFault
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#integrations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Integrations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.integrations.downstream_incident" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        downstream_incident
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.integrations.ASGICorrelationMiddleware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ASGICorrelationMiddleware
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.integrations.opentelemetry.OTelExporter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OTelExporter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.integrations.opentelemetry.OTelTraceContext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OTelTraceContext
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API stability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../record-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Record schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Releasing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#top-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Top level
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.get_logger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        get_logger
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.configure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        configure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.configure_from_file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        configure_from_file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.configure_from_env" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        configure_from_env
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.configure_from_mapping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        configure_from_mapping
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.propagate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        propagate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.new_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        new_id
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.lazy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        lazy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flush
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.shutdown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        shutdown
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.install_hooks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        install_hooks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#logger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logger
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.Logger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logger
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Logger">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.bind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bind
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.try_unbind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        try_unbind
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.trace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        trace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.debug" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        debug
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        info
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.warning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        warning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.error" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        error
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.critical" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        critical
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        log
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Logger.operation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        operation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Level
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.Level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Level
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Level">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Level.severity_number" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        severity_number
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Level.severity_text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        severity_text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Level.parse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parse
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#telemetry-provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Telemetry provider
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.Telemetry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Telemetry
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Telemetry">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Telemetry.get_logger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        get_logger
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Telemetry.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flush
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Telemetry.shutdown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        shutdown
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.Telemetry.stats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stats
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sinks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sinks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.sinks.File" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="File">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.sinks.File.path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.sinks.File.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flush
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.sinks.File.close" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        close
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.sinks.Batching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Batching
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Batching">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.sinks.Batching.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flush
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.sinks.Batching.close" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        close
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#processors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Processors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.processors.Redact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Redact
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.processors.Sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sample
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#flight-recorder-and-incidents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flight recorder and incidents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.FlightRecorder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FlightRecorder
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="FlightRecorder">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.FlightRecorder.emit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        emit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.FlightRecorder.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flush
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.FlightRecorder.close" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        close
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.FlightRecorder.snapshot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        snapshot
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.FlightRecorder.stats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stats
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.Incident" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Incident
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Incident">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.Incident.trigger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        trigger
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.Incident.root" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        root
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.Incident.to_dict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        to_dict
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.Incident.to_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        to_json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.Incident.bundle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bundle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.IncidentDirectory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IncidentDirectory
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="IncidentDirectory">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.IncidentDirectory.path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        path
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.verify_incident" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        verify_incident
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.watch_incidents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        watch_incidents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#crash-ring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Crash ring
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.CrashRing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CrashRing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CrashRing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.CrashRing.path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.CrashRing.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flush
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.CrashRing.close" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        close
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.diagnostics.CrashRing.stats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        stats
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.read_ring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        read_ring
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stored-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stored records
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.read_records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        read_records
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.find_incidents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        find_incidents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.diagnostics.summarize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        summarize
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evidence-drills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence drills
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.testing.drill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        drill
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="drill">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.DrillFault" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DrillFault
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.DrillReport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DrillReport
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DrillReport">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.DrillReport.coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        coverage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.DrillReport.assert_complete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        assert_complete
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.DrillResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DrillResult
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DrillResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.DrillResult.complete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        complete
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.drill.drill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        drill
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.testing.DrillReport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DrillReport
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DrillReport">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.DrillReport.coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        coverage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.DrillReport.assert_complete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        assert_complete
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.testing.DrillResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DrillResult
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DrillResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#obslog.testing.DrillResult.complete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        complete
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.testing.DrillFault" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DrillFault
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#integrations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Integrations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.integrations.downstream_incident" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        downstream_incident
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.integrations.ASGICorrelationMiddleware" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ASGICorrelationMiddleware
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.integrations.opentelemetry.OTelExporter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OTelExporter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obslog.integrations.opentelemetry.OTelTraceContext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OTelTraceContext
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="public-api">Public API<a class="headerlink" href="#public-api" title="Permanent link">&para;</a></h1>
+<p>Only the symbols re-exported from <code>obslog</code> and the documented submodules
+(<code>obslog.sinks</code>, <code>obslog.formats</code>, <code>obslog.processors</code>, <code>obslog.diagnostics</code>,
+<code>obslog.testing</code>, <code>obslog.integrations</code>, <code>obslog.plugins</code>) are public API (<code>API-017</code>).
+See <a href="../stability/">API stability</a> for the full list and the compatibility policy.</p>
+<h2 id="top-level">Top level<a class="headerlink" href="#top-level" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.get_logger" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">get_logger</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#obslog.get_logger" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Return a logger bound to the default provider (API-001).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.configure" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">Level</span><span class="o">.</span><span class="n">INFO</span><span class="p">,</span> <span class="n">sinks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">processors</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">resource</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">clock</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">id_generator</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">on_error</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">capture_caller</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
+
+<a href="#obslog.configure" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Configure the default provider in place and return it (API-009).</p>
+<p>Unspecified options reset to their defaults (this is a full replace, not a merge).
+Reconfiguring in place means loggers already obtained from :func:<code>get_logger</code>
+observe the new configuration. The sinks being replaced are flushed first. See
+:class:<code>Telemetry</code> for the options.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.configure_from_file" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">configure_from_file</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">overrides</span><span class="p">)</span></code>
+
+<a href="#obslog.configure_from_file" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Configure the default provider from a YAML/JSON file (CFG-004, CFG-008).</p>
+<p>Precedence is defaults &lt; file &lt; environment variables &lt; <code>overrides</code> (CFG-002).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.configure_from_env" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">configure_from_env</span><span class="p">(</span><span class="o">**</span><span class="n">overrides</span><span class="p">)</span></code>
+
+<a href="#obslog.configure_from_env" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Configure the default provider from <code>OBSLOG_*</code> env vars (CFG-005).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.configure_from_mapping" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">configure_from_mapping</span><span class="p">(</span><span class="n">mapping</span><span class="p">,</span> <span class="o">**</span><span class="n">overrides</span><span class="p">)</span></code>
+
+<a href="#obslog.configure_from_mapping" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Configure the default provider from a config mapping (CFG-003, CFG-004).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.context" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">context</span><span class="p">(</span><span class="o">**</span><span class="n">fields</span><span class="p">)</span></code>
+
+<a href="#obslog.context" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Bind ambient correlation <code>fields</code> for the duration of the <code>with</code> block.</p>
+<p>Fields are merged over the current context; on exit the previous context is
+restored (CTX-002). Nested blocks compose; unrelated tasks never observe each
+other's context (CTX-005).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.propagate" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">propagate</span><span class="p">(</span><span class="n">function</span><span class="p">)</span></code>
+
+<a href="#obslog.propagate" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Return <code>function</code> bound to the ambient context of the caller (CTX-007).</p>
+<p>Work handed to another thread starts with an empty context, so its records lose
+their <code>execution_id</code> and fall out of the execution tree. Wrap the callable where
+the work is submitted and the worker runs with the submitter's correlation::</p>
+<div class="highlight"><pre><span></span><code>with obslog.context(execution_id=obslog.new_id()):
+    future = executor.submit(obslog.propagate(resize), image)
+</code></pre></div>
+<p>Each wrapped callable gets its own copy of the context: what the worker binds stays
+in the worker. <code>asyncio</code> tasks and <code>asyncio.to_thread</code> already copy the context
+and need none of this.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.new_id" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">new_id</span><span class="p">()</span></code>
+
+<a href="#obslog.new_id" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Return a new correlation id from the default provider's generator (API-008).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.lazy" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">lazy</span><span class="p">(</span><span class="n">fn</span><span class="p">)</span></code>
+
+<a href="#obslog.lazy" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Wrap <code>fn</code> so it is evaluated only when the log call is emitted (API-007).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.flush" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span></code>
+
+<a href="#obslog.flush" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Flush the default provider's sinks, if it has been created (see <code>Telemetry.flush</code>).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.shutdown" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">shutdown</span><span class="p">()</span></code>
+
+<a href="#obslog.shutdown" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Flush and close the default provider's sinks, if it has been created.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.install_hooks" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">install_hooks</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">telemetry</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">excepthook</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">threads</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">signals</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mf">5.0</span><span class="p">)</span></code>
+
+<a href="#obslog.install_hooks" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Record unhandled exceptions and deliver what is buffered when the process stops.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>telemetry</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="obslog.Telemetry (obslog.core.provider.Telemetry)" href="#obslog.Telemetry">Telemetry</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The provider to log to and flush; the default provider if omitted.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>excepthook</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Record an exception that ends the program as a <code>CRITICAL</code>
+<code>unhandled.exception</code> record, then deliver what the sinks hold.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>threads</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Record an exception that ends a thread as an <code>ERROR</code>
+<code>unhandled.exception</code> record carrying the thread's name.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>signals</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="int">int</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Signals on which to record a <code>process.signal</code> record and shut the
+provider down before the signal takes effect; <code>SIGTERM</code> by default, <code>()</code>
+for none. Installed only from the main thread, as Python requires.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>timeout</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seconds a signal handler waits for that work before letting the signal
+take effect anyway.</p>
+              </div>
+            </td>
+            <td>
+                  <code>5.0</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="typing.Callable">Callable</span>[[], None]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A function that restores the hooks and handlers that were in place before.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="typing.Callable">Callable</span>[[], None]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Installing twice wraps the first installation; restore in reverse order.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div><h2 id="logger">Logger<a class="headerlink" href="#logger" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.Logger" class="doc doc-heading">
+            <code>obslog.Logger</code>
+
+
+<a href="#obslog.Logger" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Immutable structured logger bound to a provider and a logical name.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Logger.bind" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">bind</span><span class="p">(</span><span class="o">**</span><span class="n">fields</span><span class="p">)</span></code>
+
+<a href="#obslog.Logger.bind" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return a new logger with <code>fields</code> added to its bound context (API-014).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Logger.try_unbind" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">try_unbind</span><span class="p">(</span><span class="o">*</span><span class="n">keys</span><span class="p">)</span></code>
+
+<a href="#obslog.Logger.try_unbind" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return a new logger without <code>keys</code>; missing keys are ignored (API-004).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Logger.trace" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">trace</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">)</span></code>
+
+<a href="#obslog.Logger.trace" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Emit a TRACE-level record.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Logger.debug" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">debug</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">)</span></code>
+
+<a href="#obslog.Logger.debug" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Emit a DEBUG-level record.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Logger.info" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">info</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">)</span></code>
+
+<a href="#obslog.Logger.info" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Emit an INFO-level record.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Logger.warning" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">warning</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">)</span></code>
+
+<a href="#obslog.Logger.warning" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Emit a WARNING-level record.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Logger.error" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">error</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">error_code</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">)</span></code>
+
+<a href="#obslog.Logger.error" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Emit an ERROR-level record, optionally with an exception and stable code.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Logger.critical" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">critical</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">error_code</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">)</span></code>
+
+<a href="#obslog.Logger.critical" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Emit a CRITICAL-level record, optionally with an exception and stable code.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Logger.log" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">log</span><span class="p">(</span><span class="n">level</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">)</span></code>
+
+<a href="#obslog.Logger.log" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Emit a record at an explicit level (API-003).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Logger.operation" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">operation</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">phase</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">)</span></code>
+
+<a href="#obslog.Logger.operation" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Scope an operation: auto duration, causal linkage, and error capture.</p>
+<p>Generates a child <code>execution_id</code>, links <code>parent_execution</code> from the
+current ambient context (CTX-004), and on exit emits a completion record
+(INFO on success, ERROR on exception) carrying <code>duration_ns</code>. Exceptions are
+re-raised unchanged.</p>
+<p>A nested scope also carries <code>root_execution</code>, the id of the root of its
+causal tree (CTX-006), so the whole unit of work can be grouped from any one
+record even when an enclosing scope has not emitted anything yet.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="level">Level<a class="headerlink" href="#level" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.Level" class="doc doc-heading">
+            <code>obslog.Level</code>
+
+
+<a href="#obslog.Level" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="enum.IntEnum">IntEnum</span></code></p>
+
+
+
+        <p>An obslog severity level with an OpenTelemetry-aligned severity number.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="obslog.Level.severity_number" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">severity_number</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#obslog.Level.severity_number" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The OpenTelemetry-aligned numeric severity (API-011).</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="obslog.Level.severity_text" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">severity_text</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#obslog.Level.severity_text" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The canonical text name of this level.</p>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Level.parse" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">parse</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#obslog.Level.parse" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Coerce <code>value</code> (a <code>Level</code>, a name, or an exact numeric value) to a <code>Level</code>.</p>
+<p>Raises <code>ValueError</code> with the list of valid names for unknown strings
+(CFG-007), and <code>TypeError</code> for unsupported types.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="telemetry-provider">Telemetry provider<a class="headerlink" href="#telemetry-provider" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.Telemetry" class="doc doc-heading">
+            <code>obslog.Telemetry</code>
+
+
+<a href="#obslog.Telemetry" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>An isolated observability provider: configuration plus a sink graph.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>level</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="obslog.Level (obslog.api.levels.Level)" href="#obslog.Level">Level</a> | <span title="str">str</span> | <span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Threshold below which nothing is built or emitted.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="obslog.api.levels.Level.INFO">INFO</span></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>sinks</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="obslog.api.protocols.Sink">Sink</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Where records go; the zero-config default when omitted.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>processors</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="obslog.api.protocols.Processor">Processor</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Ordered transforms run in front of every sink (redaction first).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>resource</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="object">object</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Attributes describing the emitting entity.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>clock</code>
+            </td>
+            <td>
+                  <code><span title="obslog.api.protocols.Clock">Clock</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Time source (injectable for deterministic tests).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>id_generator</code>
+            </td>
+            <td>
+                  <code><span title="obslog.api.protocols.IdGenerator">IdGenerator</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Correlation-id factory (injectable for deterministic tests).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>on_error</code>
+            </td>
+            <td>
+                  <code><span title="typing.Callable">Callable</span>[[<span title="obslog.api.protocols.Sink">Sink</span>, <span title="Exception">Exception</span>, <span title="obslog.core.record.Record">Record</span>], None] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Called as <code>on_error(sink, exception, record)</code> when a sink fails,
+instead of the default notice on stderr — to count failures, alert, or
+divert the record. It must not raise; if it does, that is ignored too.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>capture_caller</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Record the source location of each log call (<code>function</code> and
+<code>caller</code>). Off by default because it inspects the stack (NFR-PERF-004).</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Telemetry.get_logger" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">get_logger</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#obslog.Telemetry.get_logger" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return a logger bound to this provider (API-013).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Telemetry.flush" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">flush</span><span class="p">()</span></code>
+
+<a href="#obslog.Telemetry.flush" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Deliver whatever the sinks are holding (buffered batches, open incidents).</p>
+<p>Call it where the process may stop without a clean exit: before a serverless
+function freezes, at the end of a job, in a termination handler. Safe to call
+at any time and more than once; one sink failing does not stop the others.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Telemetry.shutdown" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">shutdown</span><span class="p">()</span></code>
+
+<a href="#obslog.Telemetry.shutdown" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Flush, then release what the sinks hold (threads, connections, files).</p>
+<p>Sinks are closed through whichever of <code>close</code>/<code>shutdown</code> they offer. The
+provider stays usable, but a closed sink may no longer deliver.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.Telemetry.stats" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">stats</span><span class="p">()</span></code>
+
+<a href="#obslog.Telemetry.stats" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return counters about the provider itself: <code>sink_errors</code> so far.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="sinks">Sinks<a class="headerlink" href="#sinks" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.sinks.File" class="doc doc-heading">
+            <code>obslog.sinks.File</code>
+
+
+<a href="#obslog.sinks.File" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A sink that writes one formatted line per record to a rotating file.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>path</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | <span title="os.PathLike">PathLike</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>File to append to. Missing parent directories are created. <code>{pid}</code>
+in it is replaced by the id of the writing process.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>format</code>
+            </td>
+            <td>
+                  <code><span title="obslog.api.protocols.Formatter">Formatter</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Formatter for each record; deterministic JSON when omitted.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>max_bytes</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rotate before the file would grow past this size. <code>0</code> never
+rotates.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>backups</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rotated generations to keep (<code>&lt;path&gt;.1</code> is the most recent). <code>0</code>
+keeps none: the file is emptied when it is full.</p>
+              </div>
+            </td>
+            <td>
+                  <code>5</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="obslog.sinks.File.path" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">path</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#obslog.sinks.File.path" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The file records are appended to.</p>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.sinks.File.flush" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">flush</span><span class="p">()</span></code>
+
+<a href="#obslog.sinks.File.flush" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.sinks.File.close" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">close</span><span class="p">()</span></code>
+
+<a href="#obslog.sinks.File.close" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Close the file. A later record reopens it.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.sinks.Batching" class="doc doc-heading">
+            <code>obslog.sinks.Batching</code>
+
+
+<a href="#obslog.sinks.Batching" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A sink that buffers records and flushes them downstream in batches.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>sink</code>
+            </td>
+            <td>
+                  <code><span title="obslog.api.protocols.Sink">Sink</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Where batches go; its <code>emit_batch</code> is used when it has one.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>max_batch</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Flush as soon as this many records are buffered.</p>
+              </div>
+            </td>
+            <td>
+                  <code>100</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>flush_interval</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Also flush every this many seconds, from a background thread;
+<code>None</code> flushes only by size and on <code>flush()</code>/<code>close()</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.sinks.Batching.flush" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">flush</span><span class="p">()</span></code>
+
+<a href="#obslog.sinks.Batching.flush" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Flush any buffered records to the downstream sink.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.sinks.Batching.close" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">close</span><span class="p">()</span></code>
+
+<a href="#obslog.sinks.Batching.close" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Stop the background flusher (if any), flush what remains, close the sink.</p>
+<p>The sink is closed through whichever of <code>close</code>/<code>shutdown</code> it offers. A
+record emitted afterwards is still buffered and delivered by <code>flush()</code>.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="processors">Processors<a class="headerlink" href="#processors" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.processors.Redact" class="doc doc-heading">
+            <code>obslog.processors.Redact</code>
+
+
+<a href="#obslog.processors.Redact" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Mask secrets by key, inside text, and by pattern.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>keys</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Denylisted key names. Matched exactly (<code>token</code> does not match
+<code>access_token</code>), case-insensitively unless <code>case_sensitive</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>patterns</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="str">str</span> | <span title="re.Pattern">Pattern</span>[<span title="str">str</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Regular expressions (strings or compiled) masked wherever they match
+in text, e.g. :data:<code>SECRET_PATTERNS</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>mask</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The replacement.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;***&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>case_sensitive</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Match <code>keys</code> case-sensitively.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>scan_text</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Also mask inside strings (see the module description). Turn off to
+mask by key only, as releases before 0.2 did.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.processors.Sample" class="doc doc-heading">
+            <code>obslog.processors.Sample</code>
+
+
+<a href="#obslog.processors.Sample" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Keep a fraction of execution trees, always keeping records at/above a level.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="flight-recorder-and-incidents">Flight recorder and incidents<a class="headerlink" href="#flight-recorder-and-incidents" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.diagnostics.FlightRecorder" class="doc doc-heading">
+            <code>obslog.diagnostics.FlightRecorder</code>
+
+
+<a href="#obslog.diagnostics.FlightRecorder" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A sink that retains recent records and releases them when an execution fails.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>sink</code>
+            </td>
+            <td>
+                  <code><span title="obslog.api.protocols.Sink">Sink</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Downstream sink for the live stream. <code>None</code> retains records only, for
+use with <code>on_incident</code> and :meth:<code>snapshot</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>live_level</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="obslog.Level (obslog.api.levels.Level)" href="#obslog.Level">Level</a> | <span title="str">str</span> | <span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Records at or above this level are forwarded as they are emitted;
+lower records are retained and forwarded only if their execution triggers.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="obslog.api.levels.Level.INFO">INFO</span></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>trigger</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="obslog.Level (obslog.api.levels.Level)" href="#obslog.Level">Level</a> | <span title="str">str</span> | <span title="int">int</span> | <span title="typing.Callable">Callable</span>[[<span title="obslog.core.record.Record">Record</span>], <span title="bool">bool</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A level (a record at or above it triggers) or a predicate
+<code>(record) -&gt; bool</code>, e.g. <code>lambda r: (r.duration_ns or 0) &gt; 2_000_000_000</code>
+to capture slow operations.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="obslog.api.levels.Level.ERROR">ERROR</span></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>on_incident</code>
+            </td>
+            <td>
+                  <code><span title="typing.Callable">Callable</span>[[<a class="autorefs autorefs-internal" title="obslog.diagnostics.Incident
+
+
+  
+      dataclass
+   (obslog.diagnostics.incident.Incident)" href="#obslog.diagnostics.Incident">Incident</a>], None] | <span title="collections.abc.Iterable">Iterable</span>[<span title="typing.Callable">Callable</span>[[<a class="autorefs autorefs-internal" title="obslog.diagnostics.Incident
+
+
+  
+      dataclass
+   (obslog.diagnostics.incident.Incident)" href="#obslog.diagnostics.Incident">Incident</a>], None]] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>One handler, or several, called with each
+:class:<code>~obslog.diagnostics.incident.Incident</code>: once when it triggers
+(<code>final=False</code>) and once when its tree has settled (<code>final=True</code>), with
+the same <code>incident_id</code> — or just once, final, when there is nothing to
+wait for. Handlers may be called from several threads at once; one that
+raises is isolated.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>delivery</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Where handlers run. <code>"inline"</code> (the default): on the thread that
+emitted the record, before the log call returns — the first delivery is
+then durable even if the process dies a moment later. <code>"background"</code>:
+on one daemon thread owned by the recorder, so no application thread
+waits for a handler, and a <code>linger</code> window that passes while nothing is
+emitted still settles on time. At most 256 incidents wait for that
+thread; beyond that they are counted as <code>undelivered</code> and dropped.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;inline&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>max_records</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Upper bound on retained records across all execution trees. The
+least recently active trees are evicted first.</p>
+              </div>
+            </td>
+            <td>
+                  <code>10000</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>max_bytes</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Upper bound on the estimated memory of retained records, in bytes
+(DIAG-016); <code>None</code> for no bound but <code>max_records</code>. Enforced like
+<code>max_records</code>: least recently active trees go first, and a tree that
+holds more than the bound on its own loses its oldest records. A single
+record larger than the bound is still retained, alone. The estimate counts
+the text and containers a record carries, not the objects it refers to.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="obslog.diagnostics.recorder._DEFAULT_MAX_BYTES">_DEFAULT_MAX_BYTES</span></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>max_records_per_tree</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Upper bound for a single execution tree; its oldest
+records are dropped first. Defaults to <code>min(max_records, 1000)</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>max_incident_records</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Upper bound on the records in one incident. A quarter is
+held back for the records that follow the trigger. When the tree holds more
+than the rest, the failing execution, its ancestors and its descendants are
+kept first, then the most recent of the others.</p>
+              </div>
+            </td>
+            <td>
+                  <code>500</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>linger</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seconds for which a triggered tree stays verbose, cannot raise a second
+incident (one failure propagating through nested scopes is one incident),
+and keeps collecting for the final delivery. <code>0</code> disables all three.</p>
+              </div>
+            </td>
+            <td>
+                  <code>10.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>dedup_interval</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Minimum seconds between two incidents sharing a fingerprint.</p>
+              </div>
+            </td>
+            <td>
+                  <code>60.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>max_incidents_per_minute</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Global ceiling on incidents, whatever their
+fingerprint.</p>
+              </div>
+            </td>
+            <td>
+                  <code>30</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>fingerprint</code>
+            </td>
+            <td>
+                  <code><span title="typing.Callable">Callable</span>[[<span title="obslog.core.record.Record">Record</span>], <span title="str">str</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Grouping key <code>(record) -&gt; str</code> for <code>dedup_interval</code>. Defaults
+to <code>event</code> plus <code>error_code</code> (or the error type).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>id_generator</code>
+            </td>
+            <td>
+                  <code><span title="obslog.api.protocols.IdGenerator">IdGenerator</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Source of incident ids (injectable for deterministic tests).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>baseline</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Learn what successful executions of each root operation have in
+common, and say in each incident how the failing one differs (DIAG-019).</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>baseline_interval</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seconds between two successful executions of one operation
+that are learned from; the rest cost nothing.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1.0</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.diagnostics.FlightRecorder.emit" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">emit</span><span class="p">(</span><span class="n">record</span><span class="p">)</span></code>
+
+<a href="#obslog.diagnostics.FlightRecorder.emit" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Retain <code>record</code>; forward, release and raise an incident as configured.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.diagnostics.FlightRecorder.flush" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">flush</span><span class="p">()</span></code>
+
+<a href="#obslog.diagnostics.FlightRecorder.flush" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Deliver every open and queued incident, then flush the downstream sink.</p>
+<p>Open incidents are settled and delivered on the calling thread, so the evidence
+is out when this returns; with <code>delivery="background"</code> it also waits, for a
+few seconds at most, for a delivery that thread has already started. Retained
+records are <em>not</em> released: only a trigger does that.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.diagnostics.FlightRecorder.close" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">close</span><span class="p">()</span></code>
+
+<a href="#obslog.diagnostics.FlightRecorder.close" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Flush as :meth:<code>flush</code> does, stop the delivery thread, close the sink.</p>
+<p>The recorder stays usable: a later incident starts a new delivery thread.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.diagnostics.FlightRecorder.snapshot" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">snapshot</span><span class="p">(</span><span class="n">execution_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="s1">'manual'</span><span class="p">)</span></code>
+
+<a href="#obslog.diagnostics.FlightRecorder.snapshot" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return retained evidence as an incident, without waiting for a trigger.</p>
+<p>With <code>execution_id</code> (the id of a tree's root, or of any execution that has
+emitted within it) the incident covers that execution tree; without it, the
+most recent retained records of every tree. Returns <code>None</code> when nothing
+matches. The incident is returned, not delivered: pass it to a handler or
+serialize it yourself — from <code>sys.excepthook</code>, a signal handler, a health
+endpoint, or a "report a problem" action. <code>reason</code> becomes its fingerprint.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.diagnostics.FlightRecorder.stats" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">stats</span><span class="p">()</span></code>
+
+<a href="#obslog.diagnostics.FlightRecorder.stats" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return counters describing what the recorder has done (self-observability).</p>
+<p><code>buffered</code>, <code>bytes</code> (their estimated memory; 0 without <code>max_bytes</code>),
+<code>trees</code>, <code>open</code> (incidents still collecting) and <code>pending</code> (incidents
+waiting for the delivery thread) are current gauges; the rest are totals:
+<code>forwarded</code> (shipped as emitted), <code>released</code> (shipped late because of a
+trigger), <code>triggers</code>, <code>incidents</code>, <code>coalesced</code> (triggers folded into an
+open incident), <code>suppressed</code> (incidents withheld by de-duplication or the
+rate limit), <code>dropped</code> (retained records lost to a memory limit),
+<code>handler_errors</code> and <code>undelivered</code> (deliveries lost because the delivery
+thread's queue was full).</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.diagnostics.Incident" class="doc doc-heading">
+            <code>obslog.diagnostics.Incident</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#obslog.diagnostics.Incident" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The evidence captured for one failure of one execution tree.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.diagnostics.Incident.incident_id">incident_id</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Opaque identifier of this incident.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.diagnostics.Incident.fingerprint">fingerprint</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stable grouping key; incidents with the same fingerprint are the
+same kind of failure.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.diagnostics.Incident.records">records</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="obslog.core.record.Record">Record</span>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The captured records, in emission order.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.diagnostics.Incident.trigger_index">trigger_index</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Index into <code>records</code> of the record that triggered capture, or
+<code>None</code> for a manually requested snapshot.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.diagnostics.Incident.suppressed">suppressed</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How many incidents with this fingerprint were suppressed (by
+de-duplication or rate limiting) since the previous one that was produced.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.diagnostics.Incident.truncated">truncated</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How many records of this execution tree are <em>absent</em> because a
+buffer or document limit dropped them. Non-zero means the evidence is
+incomplete.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.diagnostics.Incident.final">final</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>False</code> for the first delivery of an incident, made the moment it
+triggers so the evidence survives a crash; <code>True</code> once the execution tree
+has settled and the records that followed the trigger are included. Both
+deliveries share one <code>incident_id</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.diagnostics.Incident.baseline">baseline</span></code></td>
+            <td>
+                  <code><span title="obslog.diagnostics.baseline.Sketch">Sketch</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What recent successful executions of the same root operation had in
+common (DIAG-019), compared with these records in the document's
+<code>baseline</code> section; <code>None</code> when there is none to compare with.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="obslog.diagnostics.Incident.trigger" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">trigger</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#obslog.diagnostics.Incident.trigger" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The record that triggered capture, if any.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="obslog.diagnostics.Incident.root" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">root</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#obslog.diagnostics.Incident.root" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Id of the root execution of the captured tree.</p>
+<p><code>None</code> when the records are unscoped or span more than one execution tree
+(a snapshot of everything retained).</p>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.diagnostics.Incident.to_dict" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">to_dict</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">key_id</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#obslog.diagnostics.Incident.to_dict" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return the incident document (DIAG-011).</p>
+<p>It ends with an <code>integrity</code> section (DIAG-020): a SHA-256 digest of the rest of
+the document, or an HMAC-SHA256 when a <code>key</code> is given (<code>key_id</code> names it for
+whoever verifies).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.diagnostics.Incident.to_json" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">to_json</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">key_id</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#obslog.diagnostics.Incident.to_json" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Serialize the incident document to deterministic, strictly valid JSON.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.diagnostics.Incident.bundle" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">bundle</span><span class="p">()</span></code>
+
+<a href="#obslog.diagnostics.Incident.bundle" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return the same records as a classic diagnostic bundle (DIAG-006).</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.diagnostics.IncidentDirectory" class="doc doc-heading">
+            <code>obslog.diagnostics.IncidentDirectory</code>
+
+
+<a href="#obslog.diagnostics.IncidentDirectory" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>An incident handler that writes each incident document to its own JSON file.</p>
+<p>The file is named after the incident id, so the final delivery of an incident
+replaces its first one. Files are written atomically (a reader never sees a partial
+document) and the directory is bounded: once it holds more than <code>max_files</code>
+incidents the oldest are removed. Suited to hosts with no log backend at all — edge
+devices, on-premise appliances, batch jobs, CI — and as the pickup point for an
+external agent.</p>
+<p>Writing costs one file and a rename: the directory is listed on first use and then
+every 32 writes, and between listings the bound is kept from what this handler
+wrote. Several processes may share one directory (each worker of a pre-fork server,
+say); each prunes what it sees, so the directory stays within <code>max_files</code> plus
+the few written since the last listing.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>path</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | <span title="os.PathLike">PathLike</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Directory to write into; created on first use.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>max_files</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Upper bound on retained incident files.</p>
+              </div>
+            </td>
+            <td>
+                  <code>200</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>indent</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>JSON indentation; <code>None</code> writes one compact line.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>fsync</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Also force each document to the storage device before it is renamed
+into place, so that it survives a power loss and not just the death of the
+process. Costs a disk round trip per delivery.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>key</code>
+            </td>
+            <td>
+                  <code><span title="bytes">bytes</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seal each document with an HMAC-SHA256 made with this key instead of a
+plain digest (DIAG-020), so that whoever holds the key can verify it came,
+unchanged, from this handler (<code>python -m obslog verify</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>key_id</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Names the key in each document, for whoever verifies it.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="obslog.diagnostics.IncidentDirectory.path" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">path</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#obslog.diagnostics.IncidentDirectory.path" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The directory incidents are written to.</p>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.diagnostics.verify_incident" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">diagnostics</span><span class="o">.</span><span class="n">verify_incident</span><span class="p">(</span><span class="n">document</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#obslog.diagnostics.verify_incident" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Check an incident document's <code>integrity</code> section (DIAG-020).</p>
+<p>Returns <code>"verified"</code> (an HMAC matching <code>key</code>), <code>"intact"</code> (an unkeyed digest
+that matches), <code>"mismatch"</code> (the document was changed, or the key is wrong),
+<code>"needs-key"</code> (sealed with a key, and none was given) or <code>"unsealed"</code> (a
+document without the section). Only <code>"verified"</code> shows who wrote it.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.diagnostics.watch_incidents" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">diagnostics</span><span class="o">.</span><span class="n">watch_incidents</span><span class="p">()</span></code>
+
+<a href="#obslog.diagnostics.watch_incidents" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Collect the ids of incidents raised inside the block, first raised first.</p>
+
+
+    </div>
+
+</div><h2 id="crash-ring">Crash ring<a class="headerlink" href="#crash-ring" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.diagnostics.CrashRing" class="doc doc-heading">
+            <code>obslog.diagnostics.CrashRing</code>
+
+
+<a href="#obslog.diagnostics.CrashRing" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A sink that keeps the most recent records in a memory-mapped ring file.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>path</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | <span title="os.PathLike">PathLike</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The ring file. <code>{pid}</code> in it is replaced by the id of the writing
+process. If a ring is already there — from a previous run that may have
+crashed — it is moved to <code>&lt;path&gt;.prev</code> first, not overwritten.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>size</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Bytes of record data the ring holds; the oldest records are overwritten
+when it is full. 4 MiB holds roughly 5,000 to 10,000 typical records.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="obslog.diagnostics.ring._DEFAULT_BYTES">_DEFAULT_BYTES</span></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>sync_on_error</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When a record at <code>ERROR</code> or above is written, ask the system
+to write the ring to disk (at most once a second), so that the evidence of
+a failure also survives a power loss shortly after it.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+        <p>Put it beside the flight recorder, at the capture level, so it holds the same
+detail the recorder retains::</p>
+<div class="highlight"><pre><span></span><code>obslog.configure(
+    level="DEBUG",
+    sinks=[FlightRecorder(Stream()), CrashRing("/var/lib/app/black-box.ring")],
+)
+</code></pre></div>
+<p>It costs a serialization and a memory copy per record (a few microseconds). In a
+process forked from this one the child writes a ring of its own: the path with
+<code>{pid}</code> filled in, or <code>&lt;path&gt;.&lt;pid&gt;</code> when the path has none (NFR-MAINT-007).</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="obslog.diagnostics.CrashRing.path" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">path</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#obslog.diagnostics.CrashRing.path" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The ring file being written.</p>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.diagnostics.CrashRing.flush" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">flush</span><span class="p">()</span></code>
+
+<a href="#obslog.diagnostics.CrashRing.flush" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Ask the system to write the ring to disk.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.diagnostics.CrashRing.close" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">close</span><span class="p">()</span></code>
+
+<a href="#obslog.diagnostics.CrashRing.close" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Write the ring to disk and release it. Later records are not written.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.diagnostics.CrashRing.stats" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">stats</span><span class="p">()</span></code>
+
+<a href="#obslog.diagnostics.CrashRing.stats" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return <code>written</code>, <code>wrapped</code> (times the ring went round), <code>oversize</code>
+(records larger than the ring, not written) and <code>failed</code> (syncs that failed).</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.diagnostics.read_ring" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">diagnostics</span><span class="o">.</span><span class="n">read_ring</span><span class="p">(</span><span class="n">path</span><span class="p">)</span></code>
+
+<a href="#obslog.diagnostics.read_ring" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Recover the records in a crash ring, oldest first (DIAG-018).</p>
+<p>Works on the file of a process that is still running, that exited, or that was
+killed. Entries that are damaged or were partly overwritten are skipped. Raises
+<code>ValueError</code> when the file is not a crash ring.</p>
+
+
+    </div>
+
+</div><h2 id="stored-records">Stored records<a class="headerlink" href="#stored-records" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.diagnostics.read_records" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">diagnostics</span><span class="o">.</span><span class="n">read_records</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
+
+<a href="#obslog.diagnostics.read_records" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Yield the Records stored in <code>source</code> (FR-030).</p>
+<p><code>source</code> is a path to a file of JSON lines, or any iterable of lines (<code>str</code> or
+<code>bytes</code>) or already-decoded objects — an open file, <code>sys.stdin</code>, the rows of a
+log-store query. Lines that are not obslog records are skipped, because real log
+streams are shared; pass <code>strict=True</code> to raise <code>ValueError</code> naming the line
+instead.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.diagnostics.find_incidents" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">diagnostics</span><span class="o">.</span><span class="n">find_incidents</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">trigger</span><span class="o">=</span><span class="n">Level</span><span class="o">.</span><span class="n">ERROR</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span></code>
+
+<a href="#obslog.diagnostics.find_incidents" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Replay <code>records</code> through a flight recorder and return its incidents (FR-031).</p>
+<p>The same analysis the recorder runs live, applied after the fact: each incident is
+returned once, in its final form, in the order it was first raised. Records of
+different processes (told apart by their resource) are replayed separately, since
+their clocks are unrelated.</p>
+<p>Unlike a live recorder nothing is withheld — there is no storm to survive: by
+default de-duplication and the rate limit are off and the retention limits are
+generous. <code>options</code> are passed to :class:<code>FlightRecorder</code> (<code>linger</code>,
+<code>max_incident_records</code>, <code>fingerprint</code>, …). Incident ids are sequential, so the
+same input gives the same output.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.diagnostics.summarize" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">diagnostics</span><span class="o">.</span><span class="n">summarize</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">top</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span></code>
+
+<a href="#obslog.diagnostics.summarize" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Count what <code>records</code> contain and list the execution trees that failed (FR-032).</p>
+<p>Returns <code>records</code> (how many), <code>levels</code> and <code>error_codes</code> (counts), <code>events</code>
+(the <code>top</code> most frequent, as <code>[event, count]</code> pairs), <code>trees</code> (how many
+execution trees) and <code>failed</code>: for each tree holding a record at <code>ERROR</code> or
+above, its <code>root</code>, the <code>event</code>, <code>error_code</code> and <code>timestamp</code> of its first
+such record, and how many <code>records</code> and <code>errors</code> it has.</p>
+
+
+    </div>
+
+</div><h2 id="evidence-drills">Evidence drills<a class="headerlink" href="#evidence-drills" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="obslog.testing.drill" class="doc doc-heading">
+            <code>obslog.testing.drill</code>
+
+
+<a href="#obslog.testing.drill" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Evidence drills: fail every scope on purpose, and check the evidence (PRODUCT.md FR-024).</p>
+<p>The production checklist ends with "trigger a failure in staging and read the incident".
+A drill does that for every <code>operation()</code> scope of a unit of work, in a test:</p>
+<ol>
+<li>it runs the unit of work once to learn which scopes it enters;</li>
+<li>then once per scope, raising :class:<code>DrillFault</code> as that scope is entered;</li>
+<li>and for each, it checks the incident the flight recorder produced: was there one,
+   and does it hold the fields you said you would need to explain the failure?</li>
+</ol>
+<p>::</p>
+<div class="highlight"><pre><span></span><code>from obslog.testing import drill
+
+
+def test_checkout_failures_are_explainable():
+    report = drill(lambda: checkout(cart), expect=["order_id", "error_code"])
+    report.assert_complete()
+</code></pre></div>
+<p>A field counts as present when any record of the incident carries it — as a
+<code>metadata</code> key, or as a reserved field that is set (<code>error_code</code>, <code>request_id</code>,
+…). Nothing here interprets values (PRIN-002): it checks that evidence exists, not what
+it says.</p>
+<p>A drill patches <code>Logger.operation</code> for its duration and redirects the provider to a
+flight recorder of its own; run it where nothing else logs concurrently, as tests do.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="obslog.testing.drill.DrillFault" class="doc doc-heading">
+            <code>DrillFault</code>
+
+
+<a href="#obslog.testing.drill.DrillFault" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="Exception">Exception</span></code></p>
+
+
+
+        <p>The exception a drill raises as it enters the scope under test.</p>
+
+
+
+
+
+
+
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="obslog.testing.drill.DrillReport" class="doc doc-heading">
+            <code>DrillReport</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#obslog.testing.drill.DrillReport" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Every drill step of one unit of work.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="obslog.testing.drill.DrillReport.coverage" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">coverage</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#obslog.testing.drill.DrillReport.coverage" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The share of scopes whose failure produced complete evidence (1.0 when none).</p>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="obslog.testing.drill.DrillReport.assert_complete" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">assert_complete</span><span class="p">()</span></code>
+
+<a href="#obslog.testing.drill.DrillReport.assert_complete" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Raise <code>AssertionError</code> listing every scope whose evidence falls short.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="obslog.testing.drill.DrillResult" class="doc doc-heading">
+            <code>DrillResult</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#obslog.testing.drill.DrillResult" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>What one drill step found: the scope that was failed and its evidence.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.testing.drill.DrillResult.operation">operation</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Name of the scope that was failed.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.testing.drill.DrillResult.occurrence">occurrence</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Its position among the scopes the unit of work enters (from 1).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.testing.drill.DrillResult.detected">detected</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether an incident captured the fault.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.testing.drill.DrillResult.missing">missing</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="str">str</span>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Expected fields no record of that incident carries.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.testing.drill.DrillResult.incident">incident</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="obslog.diagnostics.Incident
+
+
+  
+      dataclass
+   (obslog.diagnostics.incident.Incident)" href="#obslog.diagnostics.Incident">Incident</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The incident, in its final form, or <code>None</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.testing.drill.DrillResult.raised">raised</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Name of the exception that left the unit of work, if one did; <code>None</code>
+when the code handled the fault itself.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="obslog.testing.drill.DrillResult.complete" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">complete</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#obslog.testing.drill.DrillResult.complete" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>An incident captured the fault and holds every expected field.</p>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.testing.drill.drill" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">drill</span><span class="p">(</span><span class="n">work</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">expect</span><span class="o">=</span><span class="p">(),</span> <span class="n">telemetry</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">Level</span><span class="o">.</span><span class="n">TRACE</span><span class="p">)</span></code>
+
+<a href="#obslog.testing.drill.drill" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Fail each <code>operation()</code> scope of <code>work</code> in turn and check the evidence (FR-024).</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>work</code>
+            </td>
+            <td>
+                  <code><span title="typing.Callable">Callable</span>[[], <span title="object">object</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The unit of work, called with no arguments once per scope plus once to
+learn its scopes. It may return an awaitable, which is run to completion.
+It must enter the same scopes, in the same order, each time it runs.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>expect</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>] | <span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Fields the incident must carry: a list for every scope, or a mapping
+from scope name to a list (<code>"*"</code> applies to every scope).</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>telemetry</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="obslog.Telemetry (obslog.core.provider.Telemetry)" href="#obslog.Telemetry">Telemetry</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The provider <code>work</code> logs to; the default provider if omitted. It
+is redirected to the drill's recorder while the drill runs, and restored.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>level</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="obslog.Level (obslog.api.levels.Level)" href="#obslog.Level">Level</a> | <span title="str">str</span> | <span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The capture level while drilling.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="obslog.api.levels.Level.TRACE">TRACE</span></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>A</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="DrillReport
+
+
+  
+      dataclass
+   (obslog.testing.drill.DrillReport)" href="#obslog.testing.drill.DrillReport">DrillReport</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>class:<code>DrillReport</code> with one result per scope.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.testing.DrillReport" class="doc doc-heading">
+            <code>obslog.testing.DrillReport</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#obslog.testing.DrillReport" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Every drill step of one unit of work.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="obslog.testing.DrillReport.coverage" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">coverage</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#obslog.testing.DrillReport.coverage" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The share of scopes whose failure produced complete evidence (1.0 when none).</p>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="obslog.testing.DrillReport.assert_complete" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">assert_complete</span><span class="p">()</span></code>
+
+<a href="#obslog.testing.DrillReport.assert_complete" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Raise <code>AssertionError</code> listing every scope whose evidence falls short.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.testing.DrillResult" class="doc doc-heading">
+            <code>obslog.testing.DrillResult</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#obslog.testing.DrillResult" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>What one drill step found: the scope that was failed and its evidence.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.testing.DrillResult.operation">operation</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Name of the scope that was failed.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.testing.DrillResult.occurrence">occurrence</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Its position among the scopes the unit of work enters (from 1).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.testing.DrillResult.detected">detected</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether an incident captured the fault.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.testing.DrillResult.missing">missing</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="str">str</span>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Expected fields no record of that incident carries.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.testing.DrillResult.incident">incident</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="obslog.diagnostics.Incident
+
+
+  
+      dataclass
+   (obslog.diagnostics.incident.Incident)" href="#obslog.diagnostics.Incident">Incident</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The incident, in its final form, or <code>None</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="obslog.testing.DrillResult.raised">raised</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Name of the exception that left the unit of work, if one did; <code>None</code>
+when the code handled the fault itself.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="obslog.testing.DrillResult.complete" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">complete</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#obslog.testing.DrillResult.complete" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>An incident captured the fault and holds every expected field.</p>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.testing.DrillFault" class="doc doc-heading">
+            <code>obslog.testing.DrillFault</code>
+
+
+<a href="#obslog.testing.DrillFault" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="Exception">Exception</span></code></p>
+
+
+
+        <p>The exception a drill raises as it enters the scope under test.</p>
+
+
+
+
+
+
+
+
+
+    </div>
+
+</div><h2 id="integrations">Integrations<a class="headerlink" href="#integrations" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="obslog.integrations.downstream_incident" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">obslog</span><span class="o">.</span><span class="n">integrations</span><span class="o">.</span><span class="n">downstream_incident</span><span class="p">(</span><span class="n">headers</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="s1">'x-obslog-incident'</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="s1">'ERROR'</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">)</span></code>
+
+<a href="#obslog.integrations.downstream_incident" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Link a downstream service's incident to this unit of work (DIAG-021).</p>
+<p>Call it with the headers of a response from a service that runs
+<code>ASGICorrelationMiddleware(incident_header=...)</code>. When they name an incident,
+a <code>downstream.incident</code> record is logged carrying its id as
+<code>downstream_incident</code> — at <code>ERROR</code> by default, so that this service's flight
+recorder captures its own side of the failure too, joined to the other side by
+that id. Returns the id, or <code>None</code> when there is none. <code>fields</code> are added to
+the record (the downstream service's name, say). Works with any HTTP client: pass
+a mapping or <code>(name, value)</code> pairs.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.integrations.ASGICorrelationMiddleware" class="doc doc-heading">
+            <code>obslog.integrations.ASGICorrelationMiddleware</code>
+
+
+<a href="#obslog.integrations.ASGICorrelationMiddleware" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Bind request/trace/execution correlation for the duration of each request.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>app</code>
+            </td>
+            <td>
+                  <code><span title="obslog.integrations.asgi.ASGIApp">ASGIApp</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The ASGI application to wrap.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>request_id_header</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Header carrying the caller's request id; one is generated
+when it is absent or unusable.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;x-request-id&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>trace_id_header</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Header consulted for a trace id when there is no valid W3C
+<code>traceparent</code> header.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;x-trace-id&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>generate</code>
+            </td>
+            <td>
+                  <code><span title="typing.Callable">Callable</span>[[], <span title="str">str</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Id factory; defaults to the default provider's.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>access_log</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Scope each request as an <code>http.request</code> operation: its completion
+record carries <code>method</code>, <code>path</code>, <code>status</code> and the duration, and is an
+<code>ERROR</code> when the application raises.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>logger</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="obslog.Logger (obslog.api.logger.Logger)" href="#obslog.Logger">Logger</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Logger for the access log; defaults to <code>get_logger("obslog.asgi")</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>incident_header</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Name a response header after which the id of the incident
+the request raised is sent, if it raised one before its response started;
+<code>None</code> (the default) sends nothing.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.integrations.opentelemetry.OTelExporter" class="doc doc-heading">
+            <code>obslog.integrations.opentelemetry.OTelExporter</code>
+
+
+<a href="#obslog.integrations.opentelemetry.OTelExporter" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A sink that forwards records to an OpenTelemetry <code>Logger</code>.</p>
+<p>Pass an OTel logger (anything with <code>emit(LogRecord)</code>), or leave it to be resolved
+from the global OTel logger provider. Requires <code>pip install obslogger[otel]</code>.</p>
+<p>A record whose <code>trace_id</code> is a W3C trace id (32 hex digits) is exported under that
+trace — with its <code>span_id</code> when that is 16 hex digits. A record with no usable
+trace id is left to the OTel SDK, which attaches the span active on the calling
+thread, if any. The resource is the OTel <code>LoggerProvider</code>'s; obslog's own resource
+is not exported.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="obslog.integrations.opentelemetry.OTelTraceContext" class="doc doc-heading">
+            <code>obslog.integrations.opentelemetry.OTelTraceContext</code>
+
+
+<a href="#obslog.integrations.opentelemetry.OTelTraceContext" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A processor that stamps records with the active OpenTelemetry span's ids.</p>
+<p>Put it in the processor list of an application traced with OpenTelemetry::</p>
+<div class="highlight"><pre><span></span><code>obslog.configure(processors=[OTelTraceContext(), Redact([...])], sinks=[...])
+</code></pre></div>
+<p>A record that already carries a <code>trace_id</code> is left exactly as it is: its ids were
+chosen by the application, and a span id from a different trace would be wrong.
+Processors run on the thread that logs, which is where the active span is known —
+so this must come before any <code>Batching</code> sink, not after it.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
