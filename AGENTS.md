@@ -13,7 +13,7 @@ to reconstruct execution and localize root causes. It is a structured logger wit
 the executions that fail, each with one self-contained **incident** document. The same
 analysis runs after the fact on stored logs (`python -m obslog`).
 
-Status: milestones M0–M10 delivered (spec `1.0.0-draft.6`); version `0.1.0`, pre-1.0, not
+Status: milestones M0–M10 delivered (spec `1.0.0-draft.6`); version `0.2.0`, pre-1.0, not
 yet on PyPI. Zero required runtime dependencies.
 
 ## Non-negotiable rules (the constitution)
@@ -213,10 +213,10 @@ A test that configures a `File` sink must close it (`obslog.shutdown()` or
 - **ruff 0.16 formats Python code blocks inside Markdown.** Any ` ```python ` fence in
   `.md` files (including this one, `README.md`, `docs/`) is format-checked in CI. Run
   `ruff format .` after editing docs.
-- The **distribution** is named `obslog-sdk` (`obslog` on PyPI belongs to another
+- The **distribution** is named `obslogger` (`obslog` on PyPI belongs to another
   project); the import name and the command are still `obslog`. Install commands and
-  extras use `obslog-sdk[...]`.
-- Version is **static** (`0.1.0`) in `pyproject.toml` and `src/obslog/__init__.py`; keep
+  extras use `obslogger[...]`.
+- Version is **static** (`0.2.0`) in `pyproject.toml` and `src/obslog/__init__.py`; keep
   them in sync. Migration to `hatch-vcs` (tag-derived) is a future task.
 - The OpenTelemetry tests are guarded by `importorskip`; they run only when
   `opentelemetry-sdk` is installed and skip otherwise. OTel's `LogRecord` constructor

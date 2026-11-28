@@ -483,7 +483,7 @@ Binding API rules:
   a TTY, JSON otherwise; output to stderr.
 - **CFG-007** Invalid configuration MUST fail fast with precise, actionable errors
   (e.g. an unknown level lists the valid level names).
-- **CFG-008** YAML support MUST be an optional extra (`obslog-sdk[yaml]`); core MUST NOT
+- **CFG-008** YAML support MUST be an optional extra (`obslogger[yaml]`); core MUST NOT
   depend on a YAML library (`PRIN-010`).
 - **CFG-009** Configuration files and environment variables MUST be able to enable
   the flight recorder (§13.1) without code: `capture_level` (what is built and

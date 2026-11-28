@@ -73,11 +73,11 @@ obslog is not on PyPI yet. Install it from the repository:
 pip install "git+https://github.com/vivirony955/obslog"
 
 # with an extra: yaml (YAML configuration) or otel (OpenTelemetry)
-pip install "obslog-sdk[otel] @ git+https://github.com/vivirony955/obslog"
+pip install "obslogger[otel] @ git+https://github.com/vivirony955/obslog"
 ```
 
 Python 3.9 or later. No runtime dependencies. Once it is published,
-`pip install obslog-sdk` and `pip install "obslog-sdk[otel]"` — the commands the guides use —
+`pip install obslogger` and `pip install "obslogger[otel]"` — the commands the guides use —
 do the same.
 
 ## Where to next

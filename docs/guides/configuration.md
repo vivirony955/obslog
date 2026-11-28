@@ -66,7 +66,7 @@ resource:
   deployment.environment: prod
 ```
 
-YAML support requires the extra: `pip install "obslog-sdk[yaml]"` (`CFG-008`). JSON works
+YAML support requires the extra: `pip install "obslogger[yaml]"` (`CFG-008`). JSON works
 with no extra.
 
 ### Writing to a file

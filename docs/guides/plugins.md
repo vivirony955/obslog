@@ -111,7 +111,7 @@ to it with `obslog.integrations.downstream_incident(response.headers)` — see
 
 ### OpenTelemetry
 
-`pip install "obslog-sdk[otel]"` (`EXT-008`). obslog does not create spans or propagate
+`pip install "obslogger[otel]"` (`EXT-008`). obslog does not create spans or propagate
 context between services — that is OpenTelemetry's job. It reads the trace context
 OpenTelemetry established and hands its records back correlated:
 

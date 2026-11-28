@@ -5,7 +5,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "obslog-sdk"
+name = "obslogger"
 description = "Structured logging for Python with a flight recorder: full detail, and one evidence document, for the executions that fail."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -41,7 +41,7 @@ classifiers = [
 # REL-011: empty core runtime dependencies (stdlib only).
 dependencies = []
 # Static for the initial release; migrate to VCS-derived versioning (hatch-vcs) later.
-version = "0.1.0"
+version = "0.2.0"
 
 # The command line for stored records (FR-033); also `python -m obslog`.
 [project.scripts]
