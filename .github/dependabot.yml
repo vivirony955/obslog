@@ -1,0 +1,23 @@
+# Keeps the workflow actions and the development tooling current (NFR-SEC-005).
+# The core has no runtime dependencies; the pip entries cover the extras and dev tools.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+    commit-message:
+      prefix: build

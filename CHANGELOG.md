@@ -7,6 +7,15 @@ schema is versioned independently via `schema_version` (`REL-002`).
 
 ## [Unreleased]
 
+### Release engineering
+
+- The release workflow (`REL-013`) refuses a tag that does not match the package version,
+  and runs `twine check --strict` on the distributions. Publishing goes through the
+  protected `pypi` environment: `v*` tags only, with the maintainer's approval required.
+- The workflows use actions that run on Node 24, CI declares read-only permissions and
+  reports one aggregate `CI result` check, and docs deploys no longer run concurrently.
+- Dependabot keeps the workflow actions and the development tooling current.
+
 ### M10 — evidence beyond the process
 
 Specification `PRODUCT.md` 1.0.0-draft.6; decision ADR-0007. Incident schema 1.1.
