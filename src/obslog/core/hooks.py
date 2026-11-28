@@ -36,8 +36,8 @@ if TYPE_CHECKING:
 _SignalHandler = Any  # what signal.getsignal returns: a callable, an int, or None
 
 
-def _default_signals() -> tuple[signal.Signals, ...]:
-    return (signal.SIGTERM,)
+def _default_signals() -> tuple[int, ...]:
+    return (int(signal.SIGTERM),)
 
 
 def install_hooks(
@@ -117,7 +117,7 @@ def install_hooks(
 
         restore.append(undo_thread_hook)
 
-    chosen: tuple[int, ...] = _default_signals() if signals is None else tuple(signals)
+    chosen = _default_signals() if signals is None else tuple(signals)
     if chosen and threading.current_thread() is threading.main_thread():
         for number in chosen:
             restore.append(_install_signal(signal.Signals(number), target, timeout))
