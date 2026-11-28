@@ -9,6 +9,10 @@ schema is versioned independently via `schema_version` (`REL-002`).
 
 ### Release engineering
 
+- The distribution is named **`obslog-sdk`**: the name `obslog` on PyPI belongs to an
+  unrelated project. Install with `pip install obslog-sdk` (extras:
+  `obslog-sdk[yaml]`, `obslog-sdk[otel]`); `import obslog` and the `obslog` command are
+  unchanged.
 - The release workflow (`REL-013`) refuses a tag that does not match the package version,
   and runs `twine check --strict` on the distributions. Publishing goes through the
   protected `pypi` environment: `v*` tags only, with the maintainer's approval required.

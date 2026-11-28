@@ -213,6 +213,9 @@ A test that configures a `File` sink must close it (`obslog.shutdown()` or
 - **ruff 0.16 formats Python code blocks inside Markdown.** Any ` ```python ` fence in
   `.md` files (including this one, `README.md`, `docs/`) is format-checked in CI. Run
   `ruff format .` after editing docs.
+- The **distribution** is named `obslog-sdk` (`obslog` on PyPI belongs to another
+  project); the import name and the command are still `obslog`. Install commands and
+  extras use `obslog-sdk[...]`.
 - Version is **static** (`0.1.0`) in `pyproject.toml` and `src/obslog/__init__.py`; keep
   them in sync. Migration to `hatch-vcs` (tag-derived) is a future task.
 - The OpenTelemetry tests are guarded by `importorskip`; they run only when

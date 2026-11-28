@@ -26,7 +26,7 @@ def load_file(path: str | Path) -> dict[str, object]:
             import yaml
         except ImportError:
             raise ImportError(
-                "YAML config requires the optional dependency: pip install obslog[yaml]"
+                "YAML config requires the optional dependency: pip install obslog-sdk[yaml]"
             ) from None
         data = yaml.safe_load(text)
     elif suffix == ".json":

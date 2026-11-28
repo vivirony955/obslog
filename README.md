@@ -161,11 +161,11 @@ obslog is not on PyPI yet. Install it from the repository:
 pip install "git+https://github.com/vivirony955/obslog"
 
 # with an extra: yaml (YAML configuration) or otel (OpenTelemetry)
-pip install "obslog[otel] @ git+https://github.com/vivirony955/obslog"
+pip install "obslog-sdk[otel] @ git+https://github.com/vivirony955/obslog"
 ```
 
-Python 3.9 or later. Once it is published, `pip install obslog` and
-`pip install "obslog[otel]"` do the same. Then: [Getting started](docs/tutorials/getting-started.md), or run
+Python 3.9 or later. Once it is published, `pip install obslog-sdk` and
+`pip install "obslog-sdk[otel]"` do the same. Then: [Getting started](docs/tutorials/getting-started.md), or run
 `python examples/flight_recorder.py`.
 
 ## What it is not

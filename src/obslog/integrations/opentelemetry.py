@@ -88,7 +88,7 @@ class OTelExporter:
     """A sink that forwards records to an OpenTelemetry ``Logger``.
 
     Pass an OTel logger (anything with ``emit(LogRecord)``), or leave it to be resolved
-    from the global OTel logger provider. Requires ``pip install obslog[otel]``.
+    from the global OTel logger provider. Requires ``pip install obslog-sdk[otel]``.
 
     A record whose ``trace_id`` is a W3C trace id (32 hex digits) is exported under that
     trace — with its ``span_id`` when that is 16 hex digits. A record with no usable
@@ -145,7 +145,7 @@ def _require_otel() -> Any:
         import opentelemetry._logs as otel_logs
     except ImportError as exc:  # pragma: no cover - exercised only without the extra
         raise ImportError(
-            "OTelExporter requires OpenTelemetry; install with: pip install obslog[otel]"
+            "OTelExporter requires OpenTelemetry; install with: pip install obslog-sdk[otel]"
         ) from exc
     return otel_logs
 
@@ -155,7 +155,7 @@ def _require_otel_trace() -> Any:
         from opentelemetry import trace
     except ImportError as exc:  # pragma: no cover - exercised only without the extra
         raise ImportError(
-            "OTelTraceContext requires OpenTelemetry; install with: pip install obslog[otel]"
+            "OTelTraceContext requires OpenTelemetry; install with: pip install obslog-sdk[otel]"
         ) from exc
     return trace
 

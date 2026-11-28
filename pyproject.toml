@@ -5,7 +5,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "obslog"
+name = "obslog-sdk"
 description = "Structured logging for Python with a flight recorder: full detail, and one evidence document, for the executions that fail."
 readme = "README.md"
 requires-python = ">=3.9"

@@ -12,8 +12,9 @@ long-lived tokens), signed build provenance attestations, and a published SBOM
 
 ## One-time setup
 
-1. On PyPI, configure **Trusted Publishing** for the project, pointing at this
-   repository and the `release.yml` workflow (and a `pypi` environment).
+1. On PyPI, configure **Trusted Publishing** for the project `obslog-sdk` (a pending
+   publisher until the first upload), pointing at this repository, the `release.yml`
+   workflow and the `pypi` environment.
 2. Ensure the repository has GitHub Pages enabled for the docs deploy.
 
 ## Cutting a release
@@ -38,7 +39,7 @@ breaking changes require a 2.0 and an ADR. Before tagging 1.0:
 - confirm the Record, bundle and incident JSON Schemas are final,
 - confirm docs cover every item in the documentation set,
 - replace the repository install command in the README and the docs home page with
-  `pip install obslog` once the package is on PyPI.
+  `pip install obslog-sdk` once the package is on PyPI.
 
 ## Docs
 
