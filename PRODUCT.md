@@ -13,13 +13,13 @@
 | Field | Value |
 |---|---|
 | **Title** | obslog — AI-Native Observability SDK, Product Specification |
-| **Spec version** | 1.0.0-draft.5 |
+| **Spec version** | 1.0.0-draft.6 |
 | **Status** | Draft — under review |
 | **Type** | RFC / normative product specification |
 | **Target SDK release** | obslog 1.0.0 |
 | **Last updated** | 2026-11-28 |
 | **Supersedes** | — |
-| **Related** | `docs/adr/ADR-0001-architecture.md` (architecture decision); `docs/adr/ADR-0002-root-execution.md`; `docs/adr/ADR-0003-flight-recorder.md`; `docs/adr/ADR-0004-stored-evidence.md`; `docs/adr/ADR-0005-record-construction.md`; `docs/adr/ADR-0006-production-hardening.md`; `schemas/obslog.record.schema.json` (the wire contract); `schemas/obslog.incident.schema.json` |
+| **Related** | `docs/adr/ADR-0001-architecture.md` (architecture decision); `docs/adr/ADR-0002-root-execution.md`; `docs/adr/ADR-0003-flight-recorder.md`; `docs/adr/ADR-0004-stored-evidence.md`; `docs/adr/ADR-0005-record-construction.md`; `docs/adr/ADR-0006-production-hardening.md`; `docs/adr/ADR-0007-evidence-beyond-the-process.md`; `schemas/obslog.record.schema.json` (the wire contract); `schemas/obslog.incident.schema.json` |
 
 ### 0.1 Requirement language
 
@@ -500,6 +500,10 @@ Binding API rules:
 - **CFG-011** Configuration files and environment variables MUST be able to choose
   where incident handlers run (`incident_delivery`: `inline` or `background`;
   `OBSLOG_INCIDENT_DELIVERY`; `DIAG-017`).
+- **CFG-012** Configuration files and environment variables MUST be able to enable the
+  crash ring (`crash_ring`, `crash_ring_bytes`; `OBSLOG_CRASH_RING`,
+  `OBSLOG_CRASH_RING_BYTES`; `DIAG-018`) and to seal incident documents with a key
+  (`incident_key`, `OBSLOG_INCIDENT_KEY`; `DIAG-020`).
 
 ---
 
@@ -582,6 +586,28 @@ alternatives: ADR-0003).
   `flush()` MUST wait for deliveries in progress for a bounded time; and the thread
   MUST NOT keep an abandoned recorder alive. Delivery on the emitting thread remains
   the default, because it makes the first delivery durable (`DIAG-011`).
+- **DIAG-018 (crash ring)** The SDK MUST provide an optional sink that keeps the most
+  recent records in a bounded file that survives the process being killed without
+  warning, and a way to recover them and build incidents from them — including one for
+  the newest records, since a killed process often logged no error. Recovery MUST skip
+  entries that were partly written or overwritten rather than fail, and starting a new
+  ring MUST NOT overwrite one left by a previous run.
+- **DIAG-019 (last-good baseline)** The flight recorder MUST be able to learn, by
+  sampling, what successful executions of a root operation have in common — the events
+  they emit, and which field values are the same in every sample — and an incident
+  MUST then be able to state how its execution differs: stable values that changed,
+  steps it did not reach, steps the successful executions never had. It MUST compare
+  names and values for equality only, never interpret them (`PRIN-002`); its memory
+  and its cost per execution MUST be bounded.
+- **DIAG-020 (integrity)** Every incident document MUST carry a digest of its canonical
+  form, and MUST be able to carry a keyed one (HMAC) instead, so that a consumer can
+  verify the document is unchanged and, with the key, where it came from. The SDK MUST
+  provide the verification, in Python and on the command line.
+- **DIAG-021 (incidents across units of work)** The SDK MUST let a unit of work learn
+  the ids of the incidents its records raised, without knowledge of any protocol
+  (`PRIN-002`). The ASGI integration MUST be able to name a request's incident in a
+  response header (off by default), and the SDK MUST let a caller record a downstream
+  incident it was told of, so that the two sides' incidents are joined by that id.
 
 ### 13.2 Stored evidence
 
@@ -602,6 +628,9 @@ also be available on records that have been stored (rationale: ADR-0004).
 - **FR-033 (command line)** `FR-030..032` MUST be usable from a command line
   (`python -m obslog`), reading files or standard input, with no dependency beyond
   the standard library.
+- **FR-034** The command line MUST also recover crash rings into incidents (`recover`;
+  `DIAG-018`) and verify incident documents (`verify`; `DIAG-020`), with an exit status
+  a script can rely on.
 - **DIAG-015 (evidence benchmark)** The repository MUST contain a deterministic
   benchmark that injects faults with known causes and asserts that each incident
   contains the record that reveals its cause, and how its size compares with the
@@ -749,6 +778,10 @@ also be available on records that have been stored (rationale: ADR-0004).
   reproducible in tests (`NFR-MAINT-003`).
 - **FR-023** The test suite MUST include unit, integration, property-based
   (formatter/processor round-trips; redaction-never-leaks), and benchmark tests.
+- **FR-024 (evidence drills)** `obslog.testing` MUST provide a way to fail each
+  operation scope of a unit of work in turn and report, per scope, whether an incident
+  captured the failure and which fields the application declared necessary it lacks.
+  It MUST NOT add cost to the logging path outside a drill.
 
 ---
 
@@ -785,6 +818,7 @@ also be available on records that have been stored (rationale: ADR-0004).
 | **M7 — Incident evidence** | `root_execution`, flight recorder, incident document, recorder configuration, strict deterministic serialization | CTX-006, SCHEMA-009, DIAG-009..014, CFG-009, NFR-PERF-007 | Medium | Bounded memory and storm safety under load |
 | **M8 — Usable evidence** | Stored-record reader, offline incidents and the command line; redaction inside text; cheaper record construction; lifecycle and failure policy; file sink; OpenTelemetry and ASGI trace context; thread propagation; caller capture; evidence benchmark | FR-007..008, FR-030..033, API-019..020, CTX-007, CFG-010, DIAG-015, EXT-008..009, NFR-PERF-008, NFR-SEC-007, NFR-MAINT-006 | Medium | Keeping the hot path fast while it does more |
 | **M9 — Production hardening** | Memory bounded in bytes; background incident delivery; fork safety and per-process files; process hooks for uncaught exceptions and stop signals; failure-mode tests; contention benchmark | API-021, CFG-011, DIAG-016..017, NFR-MAINT-007..008 | Medium | Threads and signals in a library |
+| **M10 — Evidence beyond the process** | Crash ring and `recover`; last-good baselines in incidents; integrity seals and `verify`; incident links across services; evidence drills; incident schema 1.1 | FR-024, FR-034, CFG-012, DIAG-018..021 | Medium | Staying domain-agnostic while saying what is unusual |
 | *Planned* | Structured error evidence (cause chain, frames, a stack fingerprint); an agent-facing server over stored incidents; outbound trace-context propagation; a bounded, non-blocking delivery queue | — | — | Scope: each is a product decision, not a gap in the above |
 
 ---
@@ -842,5 +876,6 @@ also be available on records that have been stored (rationale: ADR-0004).
 | 1.0.0-draft.1 | 2026-06-26 | Initial RFC derived from the architecture dossier (Phases 1–13). |
 | 1.0.0-draft.2 | 2026-06-27 | Implementation delivered M0–M6 (logging, config, processors, diagnostics, performance, plugins, docs & release engineering). Resolved OQ-1..OQ-4. Public API and Record/bundle schemas ready to freeze at 1.0. |
 | 1.0.0-draft.3 | 2026-11-12 | M7 incident evidence. Added `CTX-006` and `SCHEMA-009` (`root_execution`; Record schema 1.1, additive; ADR-0002); §13.1 `DIAG-009..014` (flight recorder and incident document; ADR-0003); `CFG-009`; `NFR-PERF-007`. `API-017` now names every documented public submodule. Opened OQ-5. |
+| 1.0.0-draft.6 | 2026-11-28 | M10 evidence beyond the process (ADR-0007). Added `FR-024` (evidence drills), `FR-034` (`recover`, `verify`), `CFG-012`, `DIAG-018` (crash ring), `DIAG-019` (last-good baseline), `DIAG-020` (integrity), `DIAG-021` (incidents across units of work). Incident schema 1.1 (additive: `baseline`, `integrity`); no change to the Record or bundle schemas. |
 | 1.0.0-draft.5 | 2026-11-28 | M9 production hardening (ADR-0006). Added `API-021` (process hooks), `CFG-011` (`incident_delivery`), `DIAG-016` (memory bounded in bytes), `DIAG-017` (background delivery), `NFR-MAINT-007` (fork safety), `NFR-MAINT-008` (failure-mode tests). No change to the Record, bundle or incident schemas. |
 | 1.0.0-draft.4 | 2026-11-14 | M8 usable evidence. Added `FR-007` (sampling per execution tree), `FR-008` (file sink), §13.2 `FR-030..033` and `DIAG-015` (stored evidence, the command line, the evidence benchmark; ADR-0004), `API-019..020`, `CTX-007`, `CFG-010`, `EXT-008..009`, `NFR-PERF-008` (ADR-0005), `NFR-SEC-007`, `NFR-MAINT-006`. Resolved OQ-5; extended OQ-3; opened OQ-6. No change to the Record, bundle or incident schemas. |

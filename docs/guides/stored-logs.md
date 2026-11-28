@@ -82,6 +82,29 @@ app.jsonl:17: field 'severity_number' must be an integer, got str
 Use it in CI to keep another producer honest — the schema is language-neutral, so a
 service in another language can emit the same JSON and use these tools.
 
+### `recover`
+
+Builds incidents from [crash rings](crash-ring.md) — the files a killed process leaves
+behind — plus one `last-moments` snapshot per ring, of its newest records:
+
+```bash
+python -m obslog recover /var/lib/app/black-box-*.ring -o incidents/
+```
+
+### `verify`
+
+Checks the `integrity` section of incident documents:
+
+```bash
+python -m obslog verify incidents/*.json
+python -m obslog verify incidents/*.json --key-env OBSLOG_INCIDENT_KEY --require-key
+```
+
+Each document is `verified` (its HMAC matches the key), `intact` (its digest matches),
+`mismatch` (it was changed, or the key is wrong), `needs-key` or `unsealed`. The exit
+status is 1 if any is a `mismatch` — or, with `--require-key`, anything but `verified`;
+with `--strict`, also `needs-key` and `unsealed`.
+
 ### What it accepts
 
 Real log streams are shared and wrapped, so by default the reader is lenient:

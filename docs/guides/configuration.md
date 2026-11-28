@@ -93,6 +93,14 @@ incident_dir: /var/log/checkout/incidents   # one evidence document per failure
 incident_delivery: background   # optional: run handlers off the request's thread
 ```
 
+Two more, for the evidence's life after the process:
+
+```yaml
+crash_ring: /var/lib/checkout/black-box-{pid}.ring   # survives a kill; see the guide
+crash_ring_bytes: 4194304
+# incident_key: set OBSLOG_INCIDENT_KEY instead of writing a secret into a file
+```
+
 `capture_level` must be at or below `level`. Neither key can be combined with
 `sample_rate`: sampling would discard the evidence the recorder retains.
 
@@ -116,6 +124,9 @@ obslog.configure_from_env()
 | `OBSLOG_CAPTURE_LEVEL` | `capture_level` | flight recorder: level retained in memory |
 | `OBSLOG_INCIDENT_DIR` | `incident_dir` | flight recorder: directory for incident documents |
 | `OBSLOG_INCIDENT_DELIVERY` | `incident_delivery` | `inline` / `background` |
+| `OBSLOG_INCIDENT_KEY` | `incident_key` | key to seal incident documents with (HMAC) |
+| `OBSLOG_CRASH_RING` | `crash_ring` | ring file that survives a kill |
+| `OBSLOG_CRASH_RING_BYTES` | `crash_ring_bytes` | its size |
 | `OBSLOG_CAPTURE_CALLER` | `capture_caller` | `true` to record source locations |
 | `OBSLOG_SERVICE_NAME` | `resource["service.name"]` | |
 | `OBSLOG_ENV` | `resource["deployment.environment"]` | |

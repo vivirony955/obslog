@@ -71,7 +71,10 @@ reveals the cause end up? ([method and caveats](docs/explanation/evidence.md))
 |---|---:|---:|---:|
 | `INFO` logs — what production usually has | 0 / 8 | 27,771 | 2% |
 | `DEBUG` logs — if it were always on | 8 / 8 | 66,620 | 2% |
-| **obslog incident** | **8 / 8** | **1,358** | **100%** |
+| **obslog incident** | **8 / 8** | **1,461** | **100%** |
+
+The incident also says what differs from the requests that succeeded: for 8 of 8
+faults, its `baseline` section names the very field that reveals the cause.
 
 The faults were chosen to be invisible at `INFO`; that is the case obslog is for. This
 measures the evidence, not an agent — the benchmark is deterministic, needs no model,
@@ -99,7 +102,15 @@ built, so it costs more CPU than `INFO`-only logging.
   express about a record (a slow operation, say), storm-safe: coalesced, de-duplicated,
   rate limited, and honest about what it dropped.
 - **Incident documents** — a published schema; delivered the moment a failure is seen
-  (so they survive a crash) and again once the execution has finished.
+  (so they survive a crash) and again once the execution has finished; what differs
+  from the successful runs; sealed with a digest or an HMAC (`obslog verify`).
+- **A black box that survives a kill** — a memory-mapped crash ring and
+  `obslog recover`, for `SIGKILL`, the OOM killer and native crashes.
+- **Evidence you can test** — drills fail every scope in turn and tell CI which
+  incident would lack a field you need.
+- **Production hardening** — memory bounded in bytes, incident delivery off the request
+  thread, safe across `fork()` (gunicorn, uWSGI), and hooks that record uncaught
+  exceptions and deliver what is buffered on `SIGTERM`.
 - **Redaction that covers where secrets escape** — by key, inside exception messages
   and tracebacks, and by pattern, before anything is retained or written.
 - **Tools for stored logs** — `python -m obslog` builds incidents from JSON lines after
@@ -171,7 +182,9 @@ Python 3.9 or later. Once it is published, `pip install obslog` and
 | | |
 |---|---|
 | [Getting started](docs/tutorials/getting-started.md) | Ten minutes, start to finish. |
-| [Flight recorder](docs/guides/flight-recorder.md) | Triggers, limits, incidents, costs. |
+| [Flight recorder](docs/guides/flight-recorder.md) | Triggers, limits, incidents, baselines, costs. |
+| [Crash ring](docs/guides/crash-ring.md) | Evidence that survives a kill. |
+| [Evidence drills](docs/guides/evidence-drills.md) | Test that your incidents hold what you need. |
 | [Working with stored logs](docs/guides/stored-logs.md) | The command line and the reader. |
 | [Redaction](docs/guides/redaction.md) | What is masked, and what cannot be. |
 | [Production checklist](docs/guides/production.md) | What to decide before you deploy. |

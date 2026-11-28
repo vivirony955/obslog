@@ -14,12 +14,12 @@ submodules (`API-017`):
 | `obslog.sinks` | `Stream`, `File`, `Memory`, `Null`, `Multi`, `Pipeline`, `Batching` |
 | `obslog.formats` | `json`, `console`, `JsonFormatter`, `ConsoleFormatter` |
 | `obslog.processors` | `Redact`, `Sample`, `Enrich`, `SECRET_PATTERNS` |
-| `obslog.diagnostics` | `CodeRegistry`, `ErrorCode`, `UnknownErrorCode`, `CheckCodes`, `hint`, `build_bundle`, `bundle_to_json`, `BundleSink`, `FlightRecorder`, `Incident`, `IncidentDirectory`, `read_records`, `find_incidents`, `summarize` |
-| `obslog.testing` | `MemorySink`, `NullSink`, `capture`, `null_logger`, `FrozenClock`, `SequentialIds`, `snapshot`, `snapshot_json`, `normalize_record` |
-| `obslog.integrations` | `LoggingSink`, `ObslogHandler`, `ASGICorrelationMiddleware` |
+| `obslog.diagnostics` | `CodeRegistry`, `ErrorCode`, `UnknownErrorCode`, `CheckCodes`, `hint`, `build_bundle`, `bundle_to_json`, `BundleSink`, `FlightRecorder`, `Incident`, `IncidentDirectory`, `read_records`, `find_incidents`, `summarize`, `CrashRing`, `read_ring`, `verify_incident`, `watch_incidents` |
+| `obslog.testing` | `MemorySink`, `NullSink`, `capture`, `null_logger`, `FrozenClock`, `SequentialIds`, `snapshot`, `snapshot_json`, `normalize_record`, `drill`, `DrillReport`, `DrillResult`, `DrillFault` |
+| `obslog.integrations` | `LoggingSink`, `ObslogHandler`, `ASGICorrelationMiddleware`, `downstream_incident` |
 | `obslog.integrations.opentelemetry` | `OTelExporter`, `OTelTraceContext`, `record_to_otel` |
 | `obslog.plugins` | `discover`, `Registry` |
-| command line | `python -m obslog` / `obslog`: `summary`, `incidents`, `incident`, `validate` |
+| command line | `python -m obslog` / `obslog`: `summary`, `incidents`, `incident`, `validate`, `recover`, `verify` |
 
 Anything with a leading underscore, and anything not listed above, is private and may
 change without notice. That includes the modules under `obslog.core` and `obslog.api`
@@ -38,7 +38,8 @@ is not — read them as attributes, never through `__dict__`.
   is currently 1.1 (`root_execution` was added; see the
   [Record schema](record-schema.md)).
 - The diagnostic bundle and the incident document each have a published schema and a
-  version of their own, independent of the Record schema.
+  version of their own, independent of the Record schema. The incident document is at
+  1.1 (`baseline` and `integrity` were added).
 - Extension protocols (`Sink`, `Processor`, `Formatter`, `Exporter`,
   `ContextExtractor`, `Clock`, `IdGenerator`) are stable contracts.
 - The command line's commands, options and exit codes are stable; the exact text it

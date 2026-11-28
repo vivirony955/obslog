@@ -13,7 +13,7 @@ to reconstruct execution and localize root causes. It is a structured logger wit
 the executions that fail, each with one self-contained **incident** document. The same
 analysis runs after the fact on stored logs (`python -m obslog`).
 
-Status: milestones M0–M9 delivered (spec `1.0.0-draft.5`); version `0.1.0`, pre-1.0, not
+Status: milestones M0–M10 delivered (spec `1.0.0-draft.6`); version `0.1.0`, pre-1.0, not
 yet on PyPI. Zero required runtime dependencies.
 
 ## Non-negotiable rules (the constitution)
@@ -42,7 +42,7 @@ yet on PyPI. Zero required runtime dependencies.
 | Path | What lives there |
 |---|---|
 | `PRODUCT.md` | Normative spec / RFC with requirement IDs. Start here. |
-| `docs/adr/` | Architecture Decision Records: `0001` core architecture, `0002` `root_execution`, `0003` flight recorder, `0004` stored evidence and the CLI, `0005` record construction, `0006` production hardening. |
+| `docs/adr/` | Architecture Decision Records: `0001` core architecture, `0002` `root_execution`, `0003` flight recorder, `0004` stored evidence and the CLI, `0005` record construction, `0006` production hardening, `0007` evidence beyond the process. |
 | `schemas/` | Published JSON Schemas: `obslog.record.schema.json`, `obslog.bundle.schema.json`, `obslog.incident.schema.json`. |
 | `src/obslog/api/` | Stable facade: `Logger`, `Level`, extension `protocols`. Must NOT import concrete sinks/formatters. |
 | `src/obslog/core/` | Implementation: `record`, `context` (contextvars, `propagate`), `provider` (Telemetry + default, lifecycle, failure policy), `clock`, `ids`, `lazy`, `jsonsafe` (the one JSON encoder), `notices` (rate-limited stderr), `forksafe` (the one fork hook), `hooks` (`install_hooks`). |
@@ -50,7 +50,7 @@ yet on PyPI. Zero required runtime dependencies.
 | `src/obslog/formatters/` | `JsonFormatter`, `ConsoleFormatter`; public as `obslog.formats` (`json()`, `console()`). |
 | `src/obslog/processors/` | `Redact` (+ `SECRET_PATTERNS`), `Sample`, `Enrich` (run inside a `Pipeline` sink). |
 | `src/obslog/config/` | `Config` schema, env (`OBSLOG_*`), file loaders (yaml/json). |
-| `src/obslog/diagnostics/` | `CodeRegistry`, `CheckCodes`, `hint`, `build_bundle`/`BundleSink`, `FlightRecorder` (`recorder`), `Incident` (`incident`), `read_records`/`find_incidents`/`summarize` (`reader`). |
+| `src/obslog/diagnostics/` | `CodeRegistry`, `CheckCodes`, `hint`, `build_bundle`/`BundleSink`, `FlightRecorder` (`recorder`), `Incident` (`incident`), `read_records`/`find_incidents`/`summarize` (`reader`), last-good sketches (`baseline`), `CrashRing`/`read_ring` (`ring`), `verify_incident` (`integrity`), `watch_incidents` (`watch`). |
 | `src/obslog/integrations/` | stdlib `logging` bridge, ASGI middleware, `opentelemetry` (extra). |
 | `src/obslog/cli.py`, `__main__.py` | The command line: `python -m obslog` / `obslog`. Imported by nothing else. |
 | `src/obslog/testing/` | Public test helpers (see below). |
@@ -95,15 +95,18 @@ not. Keep this DAG intact.
 - `obslog.processors`: `Redact`, `Sample`, `Enrich`, `SECRET_PATTERNS`.
 - `obslog.diagnostics`: `CodeRegistry`, `ErrorCode`, `UnknownErrorCode`, `CheckCodes`,
   `hint`, `build_bundle`, `bundle_to_json`, `BundleSink`, `FlightRecorder`, `Incident`,
-  `IncidentDirectory`, `read_records`, `find_incidents`, `summarize`.
+  `IncidentDirectory`, `read_records`, `find_incidents`, `summarize`, `CrashRing`,
+  `read_ring`, `verify_incident`, `watch_incidents`.
 - `obslog.testing`: `MemorySink`, `NullSink`, `capture`, `null_logger`, `FrozenClock`,
-  `SequentialIds`, `snapshot`, `snapshot_json`, `normalize_record`.
-- `obslog.integrations`: `LoggingSink`, `ObslogHandler`, `ASGICorrelationMiddleware`;
+  `SequentialIds`, `snapshot`, `snapshot_json`, `normalize_record`, `drill`,
+  `DrillReport`, `DrillResult`, `DrillFault`.
+- `obslog.integrations`: `LoggingSink`, `ObslogHandler`, `ASGICorrelationMiddleware`,
+  `downstream_incident`;
   `obslog.integrations.opentelemetry`: `OTelExporter`, `OTelTraceContext`,
   `record_to_otel` (needs `[otel]`).
 - `obslog.plugins`: `discover`, `Registry`.
 - Command line: `python -m obslog` / `obslog` — `summary`, `incidents`, `incident`,
-  `validate`.
+  `validate`, `recover`, `verify`.
 
 Anything with a leading underscore, or not in the lists above, is private — including
 `Record._of` and `Record._evolve`. Keep `docs/reference/stability.md` in step with this
@@ -243,6 +246,14 @@ A test that configures a `File` sink must close it (`obslog.shutdown()` or
 - The recorder's "now" is the record's `timestamp_monotonic_ns`, taken before its
   lock: two threads can arrive out of order by microseconds. Comparisons against
   stored deadlines must tolerate that (a zero interval must never suppress).
+- **The incident document is schema 1.1** (`baseline`, `integrity`). `to_dict()` seals
+  the document last: anything added to it must go in before `seal()`, or every
+  document fails `verify`.
+- **Baselines compare, they never interpret** (`PRIN-002`): equality of event names,
+  field names and scalar values, with `type()` part of equality (`True != 1`). Do not
+  add thresholds or meanings.
+- The crash ring's entry marker starts with `0x1e`, which JSON always escapes; do not
+  write payloads to the ring through anything but `jsonsafe.dumps`.
 - `tests/unit/test_failure_modes.py` backs the production guide's "What survives
   what" table. Its process tests run a child interpreter; the fork test only runs
   where `os.fork` exists (CI's Linux and macOS jobs, not Windows).

@@ -111,6 +111,22 @@ See [API stability](stability.md) for the full list and the compatibility policy
       members:
         - path
 
+::: obslog.diagnostics.verify_incident
+
+::: obslog.diagnostics.watch_incidents
+
+## Crash ring
+
+::: obslog.diagnostics.CrashRing
+    options:
+      members:
+        - path
+        - flush
+        - close
+        - stats
+
+::: obslog.diagnostics.read_ring
+
 ## Stored records
 
 ::: obslog.diagnostics.read_records
@@ -119,7 +135,19 @@ See [API stability](stability.md) for the full list and the compatibility policy
 
 ::: obslog.diagnostics.summarize
 
+## Evidence drills
+
+::: obslog.testing.drill
+
+::: obslog.testing.DrillReport
+
+::: obslog.testing.DrillResult
+
+::: obslog.testing.DrillFault
+
 ## Integrations
+
+::: obslog.integrations.downstream_incident
 
 ::: obslog.integrations.ASGICorrelationMiddleware
     options:

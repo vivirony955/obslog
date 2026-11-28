@@ -32,11 +32,13 @@ For each run, three kinds of evidence are compared:
 | | INFO logs | DEBUG logs | incident |
 |---|---:|---:|---:|
 | The record that reveals the cause is present | 0 / 8 | 8 / 8 | 8 / 8 |
-| Mean size (≈ tokens) | 27,771 | 66,620 | 1,358 |
+| Mean size (≈ tokens) | 27,771 | 66,620 | 1,461 |
 | Share of records that are about the failure | 2% | 2% | 100% |
 
 The incident holds the decisive record in every case, at about a fiftieth of the size
-of the `DEBUG` log — and the service never shipped `DEBUG`. The `INFO` log, which is
+of the `DEBUG` log — and the service never shipped `DEBUG`. Its `baseline` section goes
+further and names the field that reveals the cause, in 8 of 8 cases, among 1.2 flagged
+fields on average: the value that differs from every request that succeeded. The `INFO` log, which is
 what most teams have when something fails, does not contain the cause at all.
 
 The run is deterministic (a frozen clock and sequential ids), and

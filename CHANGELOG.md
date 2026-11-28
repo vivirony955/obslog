@@ -7,6 +7,37 @@ schema is versioned independently via `schema_version` (`REL-002`).
 
 ## [Unreleased]
 
+### M10 — evidence beyond the process
+
+Specification `PRODUCT.md` 1.0.0-draft.6; decision ADR-0007. Incident schema 1.1.
+
+#### Added
+- **Crash ring** (DIAG-018, CFG-012): `obslog.diagnostics.CrashRing`, a sink keeping the
+  newest records in a memory-mapped ring file that survives `SIGKILL`, the OOM killer
+  and native crashes; checksummed entries, a torn write is skipped; a previous run's ring
+  is kept as `.prev`. `read_ring()`, and `python -m obslog recover`, which builds an
+  incident per failure plus a `last-moments` snapshot. Config: `crash_ring`,
+  `crash_ring_bytes`. Costs about 8 µs per record; opt-in.
+- **Last-good baselines** (DIAG-019): the flight recorder samples successful executions
+  of each root operation, and each incident's new `baseline` section lists stable values
+  that changed, steps not reached and steps never seen before. It names the causal field
+  in 8 of 8 evidence-benchmark faults, among 1.2 flagged fields on average.
+  `FlightRecorder(baseline=False)` turns it off.
+- **Integrity** (DIAG-020): every incident document carries `integrity`, a SHA-256 of its
+  canonical form, or an HMAC-SHA256 with `IncidentDirectory(key=...)` /
+  `OBSLOG_INCIDENT_KEY`. `verify_incident()` and `python -m obslog verify`.
+- **Incidents across services** (DIAG-021): `watch_incidents()` collects the ids of the
+  incidents a block raised; `ASGICorrelationMiddleware(incident_header=...)` names a
+  request's incident in its response; `obslog.integrations.downstream_incident()` links
+  it on the caller's side.
+- **Evidence drills** (FR-024): `obslog.testing.drill()` fails each `operation()` scope
+  in turn and reports which incident would lack a field you need.
+
+#### Changed
+- Incident documents are `incident_version` 1.1 and about 100 tokens larger on the
+  evidence benchmark (1,358 → 1,461): the `baseline` and `integrity` sections.
+- The evidence benchmark also reports whether the baseline names the cause.
+
 ### M9 — production hardening
 
 Specification `PRODUCT.md` 1.0.0-draft.5; decision ADR-0006.

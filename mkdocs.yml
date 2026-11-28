@@ -46,6 +46,8 @@ nav:
       - Getting started: tutorials/getting-started.md
   - Guides:
       - Flight recorder: guides/flight-recorder.md
+      - Surviving a kill (crash ring): guides/crash-ring.md
+      - Testing your evidence (drills): guides/evidence-drills.md
       - Working with stored logs: guides/stored-logs.md
       - Redaction: guides/redaction.md
       - Configuration: guides/configuration.md
@@ -67,6 +69,7 @@ nav:
           - ADR-0004 Stored evidence: adr/ADR-0004-stored-evidence.md
           - ADR-0005 Record construction: adr/ADR-0005-record-construction.md
           - ADR-0006 Production hardening: adr/ADR-0006-production-hardening.md
+          - ADR-0007 Evidence beyond the process: adr/ADR-0007-evidence-beyond-the-process.md
   - Reference:
       - Public API: reference/api.md
       - API stability: reference/stability.md

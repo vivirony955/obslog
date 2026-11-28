@@ -104,6 +104,11 @@ application raises. That gives the request an explicit end, which lets a flight-
 incident settle as soon as the request finishes. It is opt-in because it adds a record
 per request.
 
+With `incident_header="x-obslog-incident"`, a response whose request raised a
+flight-recorder incident names it in that header, and a caller can link its own evidence
+to it with `obslog.integrations.downstream_incident(response.headers)` — see
+[Across services](flight-recorder.md#across-services). Off by default.
+
 ### OpenTelemetry
 
 `pip install "obslog[otel]"` (`EXT-008`). obslog does not create spans or propagate

@@ -35,7 +35,7 @@ Result (deterministic: a frozen clock and sequential ids):
 | | INFO logs | DEBUG logs | incident |
 |---|---:|---:|---:|
 | Cause is in the evidence | 0 / 8 | 8 / 8 | 8 / 8 |
-| Mean size (≈ tokens) | 27,771 | 66,620 | 1,358 |
+| Mean size (≈ tokens) | 27,771 | 66,620 | 1,461 |
 | Records about the failure | 2% | 2% | 100% |
 
 ### What this does and does not show

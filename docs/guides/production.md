@@ -152,6 +152,8 @@ a real child process.
 |---|---|
 | The disk fills up | No exception reaches your code; the failure is counted (`stats()["sink_errors"]`) and reported once every few seconds; incidents are still delivered to their handlers. |
 | The process is killed right after a failure (`SIGKILL`, the OOM killer) | With inline delivery, the incident file, as of the trigger (`"final": false`), with the `DEBUG` detail before it. |
+| The process is killed with no error logged at all | With a [crash ring](crash-ring.md): its newest records; `python -m obslog recover` turns them into a `last-moments` incident showing what was still running. |
+| An incident document is edited or damaged after it was written | `python -m obslog verify` reports `mismatch`; with a key, a document that verifies came from you unchanged. |
 | The container is stopped (`SIGTERM`) | Without the hooks: nothing that was buffered. With `install_hooks()`: every buffered record, a `process.signal` record, and the incidents; the exit status is the signal's. |
 | An exception nobody caught | With `install_hooks()`: a `CRITICAL` `unhandled.exception` record with the traceback; the usual traceback on stderr. |
 | 32 threads logging and failing at once | Every bound holds; no record is shipped twice; every incident is delivered, or counted as `undelivered`. |
@@ -171,3 +173,9 @@ See [Working with stored logs](stored-logs.md).
 - Run `python -m obslog validate` on a sample of your output in CI.
 - Trigger a failure in staging and read the incident. If it does not contain what you
   would need, the fix is usually a missing `operation()` scope or a missing field.
+- Better: make that a test. An [evidence drill](evidence-drills.md) fails every scope
+  in turn and fails CI when an incident would lack a field you need.
+- Where kills are the failures that matter (memory-hungry batch jobs, native
+  extensions), add a [crash ring](crash-ring.md).
+- Where incidents are kept for audit, set `OBSLOG_INCIDENT_KEY` and check them with
+  `python -m obslog verify --require-key`.

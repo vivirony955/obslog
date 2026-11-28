@@ -223,6 +223,53 @@ bounds on a constrained device.
 Either way the two deliveries of an incident arrive in order, and `flush()` returns
 once they are out — or, for a handler that never returns, after five seconds.
 
+## What differs from success
+
+An incident shows what the failing execution did. To see what is *unusual* about it you
+need to know what normal looks like — and the recorder has just watched the same
+operation succeed. It samples successful executions of each root operation (at most one
+per operation per `baseline_interval`, a second by default) and each incident carries a
+`baseline` section:
+
+```json
+"baseline": {
+  "operation": "handle_request",
+  "runs": 14,
+  "changed": [
+    {"event": "router.shard_selected", "field": "map_version",
+     "baseline": 42, "value": 41, "record": 3}
+  ],
+  "missing_steps": ["db.pool.acquire", "payload.parsed", "price.computed"],
+  "unexpected_steps": []
+}
+```
+
+- `changed` lists fields whose value was the same in every sampled successful
+  execution, and is different here. Values that vary between successful runs — ids,
+  counters, timestamps — are noticed and never compared.
+- `missing_steps` are events the successful executions emitted that this one did not
+  reach; `unexpected_steps`, events they never emitted.
+
+On the [evidence benchmark](../explanation/evidence.md) it names the field that reveals
+the cause in 8 of 8 faults, among 1.2 flagged fields on average.
+
+It compares names and values for equality and nothing else — it does not know what a
+field means. With only a few samples (`runs`), a value can be the same by chance and be
+flagged when it differs; weigh `changed` by `runs`. Turn it off with `baseline=False`.
+
+## Integrity
+
+Every incident document ends with an `integrity` section: a SHA-256 of the rest of the
+document, which shows it has not been damaged or edited since it was written. With a key
+it is an HMAC instead, which also shows who wrote it:
+
+```python
+IncidentDirectory("incidents", key=secret, key_id="prod-2026-11")
+```
+
+or `OBSLOG_INCIDENT_KEY`. Check documents with `python -m obslog verify` (see
+[Working with stored logs](stored-logs.md)) or `obslog.diagnostics.verify_incident`.
+
 ## Redaction
 
 The recorder does not redact; it does not need to. Processors run in front of it, so
@@ -289,6 +336,27 @@ Three things to know:
 - **Ambient context does not cross into `ThreadPoolExecutor` workers by itself.** Submit
   work as `executor.submit(obslog.propagate(fn), …)`, or the worker's records form a
   tree of their own.
+
+## Across services
+
+When a request fails in a service you call, the incident is over there and your own
+trail is over here. Name the incident in the response, and link it on your side:
+
+```python
+# the service you call
+app.add_middleware(ASGICorrelationMiddleware, incident_header="x-obslog-incident")
+
+# your side, with any HTTP client
+from obslog.integrations import downstream_incident
+
+response = client.post(url, json=order)
+downstream_incident(response.headers, service="inventory")
+```
+
+`downstream_incident` logs `downstream.incident` with the other side's id, at `ERROR` by
+default, so your recorder captures your own trail too: two incidents, joined by that id.
+For other kinds of work — a job and its queue, say — `watch_incidents()` gives you the
+ids of the incidents a block of code raised.
 
 ## After the fact
 
