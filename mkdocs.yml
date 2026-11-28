@@ -66,6 +66,7 @@ nav:
           - ADR-0003 Flight recorder: adr/ADR-0003-flight-recorder.md
           - ADR-0004 Stored evidence: adr/ADR-0004-stored-evidence.md
           - ADR-0005 Record construction: adr/ADR-0005-record-construction.md
+          - ADR-0006 Production hardening: adr/ADR-0006-production-hardening.md
   - Reference:
       - Public API: reference/api.md
       - API stability: reference/stability.md

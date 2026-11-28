@@ -13,7 +13,7 @@ to reconstruct execution and localize root causes. It is a structured logger wit
 the executions that fail, each with one self-contained **incident** document. The same
 analysis runs after the fact on stored logs (`python -m obslog`).
 
-Status: milestones M0–M8 delivered (spec `1.0.0-draft.4`); version `0.1.0`, pre-1.0, not
+Status: milestones M0–M9 delivered (spec `1.0.0-draft.5`); version `0.1.0`, pre-1.0, not
 yet on PyPI. Zero required runtime dependencies.
 
 ## Non-negotiable rules (the constitution)
@@ -42,10 +42,10 @@ yet on PyPI. Zero required runtime dependencies.
 | Path | What lives there |
 |---|---|
 | `PRODUCT.md` | Normative spec / RFC with requirement IDs. Start here. |
-| `docs/adr/` | Architecture Decision Records: `0001` core architecture, `0002` `root_execution`, `0003` flight recorder, `0004` stored evidence and the CLI, `0005` record construction. |
+| `docs/adr/` | Architecture Decision Records: `0001` core architecture, `0002` `root_execution`, `0003` flight recorder, `0004` stored evidence and the CLI, `0005` record construction, `0006` production hardening. |
 | `schemas/` | Published JSON Schemas: `obslog.record.schema.json`, `obslog.bundle.schema.json`, `obslog.incident.schema.json`. |
 | `src/obslog/api/` | Stable facade: `Logger`, `Level`, extension `protocols`. Must NOT import concrete sinks/formatters. |
-| `src/obslog/core/` | Implementation: `record`, `context` (contextvars, `propagate`), `provider` (Telemetry + default, lifecycle, failure policy), `clock`, `ids`, `lazy`, `jsonsafe` (the one JSON encoder). |
+| `src/obslog/core/` | Implementation: `record`, `context` (contextvars, `propagate`), `provider` (Telemetry + default, lifecycle, failure policy), `clock`, `ids`, `lazy`, `jsonsafe` (the one JSON encoder), `notices` (rate-limited stderr), `forksafe` (the one fork hook), `hooks` (`install_hooks`). |
 | `src/obslog/sinks/` | `Stream`, `File`, `Memory`, `Null`, `Multi`, `Pipeline`, `Batching`. |
 | `src/obslog/formatters/` | `JsonFormatter`, `ConsoleFormatter`; public as `obslog.formats` (`json()`, `console()`). |
 | `src/obslog/processors/` | `Redact` (+ `SECRET_PATTERNS`), `Sample`, `Enrich` (run inside a `Pipeline` sink). |
@@ -89,7 +89,7 @@ not. Keep this DAG intact.
 
 - Top level: `get_logger`, `configure`, `configure_from_file`, `configure_from_env`,
   `configure_from_mapping`, `context`, `propagate`, `new_id`, `lazy`, `flush`,
-  `shutdown`, `Logger`, `Level`, `Telemetry`, `Lazy`.
+  `shutdown`, `install_hooks`, `Logger`, `Level`, `Telemetry`, `Lazy`.
 - `obslog.sinks`: `Stream`, `File`, `Memory`, `Null`, `Multi`, `Pipeline`, `Batching`.
 - `obslog.formats`: `json`, `console`, `JsonFormatter`, `ConsoleFormatter`.
 - `obslog.processors`: `Redact`, `Sample`, `Enrich`, `SECRET_PATTERNS`.
@@ -234,6 +234,18 @@ A test that configures a `File` sink must close it (`obslog.shutdown()` or
   `Record._of` into per-field assignment without re-measuring both.
 - Capturing at `DEBUG` with the flight recorder still costs CPU even when nothing is
   shipped: retained records are built.
+- **Anything that owns a lock, a thread, a buffer or a file must be fork-safe**
+  (`NFR-MAINT-007`): call `obslog.core.forksafe.track(self)` and implement
+  `_after_fork()`. A thread must hold its owner weakly (see `Batching`, the
+  recorder's courier) or the owner is never collected.
+- Report SDK failures through `obslog.core.notices.Notices`, never a bare `print`:
+  it is rate limited per key and never raises.
+- The recorder's "now" is the record's `timestamp_monotonic_ns`, taken before its
+  lock: two threads can arrive out of order by microseconds. Comparisons against
+  stored deadlines must tolerate that (a zero interval must never suppress).
+- `tests/unit/test_failure_modes.py` backs the production guide's "What survives
+  what" table. Its process tests run a child interpreter; the fork test only runs
+  where `os.fork` exists (CI's Linux and macOS jobs, not Windows).
 - Environment variables are read only by `configure_from_env()` /
   `configure_from_file()`. The zero-config default does not read `OBSLOG_*`.
 - `tests/unit/test_evidence_benchmark.py` asserts the evidence benchmark's result. If

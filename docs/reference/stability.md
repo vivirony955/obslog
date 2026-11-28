@@ -10,7 +10,7 @@ submodules (`API-017`):
 
 | Namespace | Public surface |
 |---|---|
-| `obslog` | `get_logger`, `configure`, `configure_from_file`, `configure_from_env`, `configure_from_mapping`, `context`, `propagate`, `new_id`, `lazy`, `flush`, `shutdown`, `Logger`, `Level`, `Telemetry`, `Lazy` |
+| `obslog` | `get_logger`, `configure`, `configure_from_file`, `configure_from_env`, `configure_from_mapping`, `context`, `propagate`, `new_id`, `lazy`, `flush`, `shutdown`, `install_hooks`, `Logger`, `Level`, `Telemetry`, `Lazy` |
 | `obslog.sinks` | `Stream`, `File`, `Memory`, `Null`, `Multi`, `Pipeline`, `Batching` |
 | `obslog.formats` | `json`, `console`, `JsonFormatter`, `ConsoleFormatter` |
 | `obslog.processors` | `Redact`, `Sample`, `Enrich`, `SECRET_PATTERNS` |

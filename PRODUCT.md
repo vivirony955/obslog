@@ -13,13 +13,13 @@
 | Field | Value |
 |---|---|
 | **Title** | obslog — AI-Native Observability SDK, Product Specification |
-| **Spec version** | 1.0.0-draft.4 |
+| **Spec version** | 1.0.0-draft.5 |
 | **Status** | Draft — under review |
 | **Type** | RFC / normative product specification |
 | **Target SDK release** | obslog 1.0.0 |
-| **Last updated** | 2026-11-14 |
+| **Last updated** | 2026-11-28 |
 | **Supersedes** | — |
-| **Related** | `docs/adr/ADR-0001-architecture.md` (architecture decision); `docs/adr/ADR-0002-root-execution.md`; `docs/adr/ADR-0003-flight-recorder.md`; `docs/adr/ADR-0004-stored-evidence.md`; `docs/adr/ADR-0005-record-construction.md`; `schemas/obslog.record.schema.json` (the wire contract); `schemas/obslog.incident.schema.json` |
+| **Related** | `docs/adr/ADR-0001-architecture.md` (architecture decision); `docs/adr/ADR-0002-root-execution.md`; `docs/adr/ADR-0003-flight-recorder.md`; `docs/adr/ADR-0004-stored-evidence.md`; `docs/adr/ADR-0005-record-construction.md`; `docs/adr/ADR-0006-production-hardening.md`; `schemas/obslog.record.schema.json` (the wire contract); `schemas/obslog.incident.schema.json` |
 
 ### 0.1 Requirement language
 
@@ -394,6 +394,9 @@ obslog.shutdown()
 
 # Carry ambient context into a worker thread                     # CTX-007
 executor.submit(obslog.propagate(work), *args)
+
+# Record how a process ends; deliver what is buffered on SIGTERM # API-021
+obslog.install_hooks()
 ```
 
 Binding API rules:
@@ -420,6 +423,14 @@ Binding API rules:
   and `shutdown()` (flush, then release what they own), both safe to repeat, and the
   module MUST offer the same for the default provider without creating one
   (`NFR-MAINT-006`).
+- **API-021 (process hooks)** The SDK MUST offer an opt-in way to record an exception
+  that ends the program or a thread, and to deliver what the sinks hold when the
+  process is told to stop (`SIGTERM` by default), whose default action would otherwise
+  end the interpreter without running `atexit`. The hooks MUST then do what would have
+  happened without them: the previous hook runs, and a signal whose previous action
+  was the default still ends the process with that signal. A signal handler MUST NOT
+  be able to deadlock the process on a lock held by the thread it interrupted.
+  Nothing is installed unless the application asks (`NFR-COMPAT-005`).
 
 ---
 
@@ -486,6 +497,9 @@ Binding API rules:
   recognizable credential shapes (`redact_secrets`), and to record source locations
   (`capture_caller`), each with an `OBSLOG_*` variable. A `path` without the file
   sink, or the file sink without a `path`, MUST be rejected (`CFG-007`).
+- **CFG-011** Configuration files and environment variables MUST be able to choose
+  where incident handlers run (`incident_delivery`: `inline` or `background`;
+  `OBSLOG_INCIDENT_DELIVERY`; `DIAG-017`).
 
 ---
 
@@ -555,6 +569,19 @@ alternatives: ADR-0003).
   (`NFR-MAINT-004`), and an incident MUST still be delivered when the downstream
   sink fails. The recorder performs no I/O itself, and incident handling never
   involves a model (`PRIN-008`).
+- **DIAG-016 (memory bounded in bytes)** Retained memory MUST also be boundable by an
+  estimate of its size in bytes, on by default, enforced like the record bounds
+  (`DIAG-012`): least recently active trees first, and the oldest records of a tree
+  that exceeds the bound on its own. Estimating a record's size MUST be bounded work,
+  whatever the record holds, and MUST NOT run while the recorder's lock is held.
+- **DIAG-017 (background delivery)** The recorder MUST be able to run incident
+  handlers on a thread of its own instead of the emitting thread, so that no
+  application thread waits for a handler and a `linger` window that passes while
+  nothing is emitted still settles on time. The deliveries of one incident MUST stay
+  in order; the queue MUST be bounded, and what it drops counted (`DIAG-012`);
+  `flush()` MUST wait for deliveries in progress for a bounded time; and the thread
+  MUST NOT keep an abandoned recorder alive. Delivery on the emitting thread remains
+  the default, because it makes the first delivery durable (`DIAG-011`).
 
 ### 13.2 Stored evidence
 
@@ -685,6 +712,16 @@ also be available on records that have been stored (rationale: ADR-0004).
   failures it stands for; an application MUST be able to replace it with a callback
   that receives the sink, the exception and the record. Replacing a provider's sinks
   MUST flush the ones being replaced.
+- **NFR-MAINT-007 (fork safety)** After `os.fork()` every SDK object that owns a lock,
+  a thread, a buffer or a file MUST start over in the child: fresh locks, its own
+  background threads, none of the parent's buffered records or open incidents, and a
+  default `process.pid` that names the child. The file sink MUST be able to give
+  each process its own file (`{pid}` in its path), so a pre-fork server's workers do
+  not rotate one file between them.
+- **NFR-MAINT-008 (failure modes)** The test suite MUST exercise the failures production
+  meets — a full disk, a process killed without warning, a stop signal, an uncaught
+  exception, a storm of concurrent threads — and assert what evidence survives each;
+  the production documentation MUST state the same.
 
 ---
 
@@ -747,6 +784,7 @@ also be available on records that have been stored (rationale: ADR-0004).
 | **M6 — 1.0** | Docs site, API freeze, release automation, Trusted Publishing | REL-001..013, DOC-001..006 | Med | Committing to long-term stability |
 | **M7 — Incident evidence** | `root_execution`, flight recorder, incident document, recorder configuration, strict deterministic serialization | CTX-006, SCHEMA-009, DIAG-009..014, CFG-009, NFR-PERF-007 | Medium | Bounded memory and storm safety under load |
 | **M8 — Usable evidence** | Stored-record reader, offline incidents and the command line; redaction inside text; cheaper record construction; lifecycle and failure policy; file sink; OpenTelemetry and ASGI trace context; thread propagation; caller capture; evidence benchmark | FR-007..008, FR-030..033, API-019..020, CTX-007, CFG-010, DIAG-015, EXT-008..009, NFR-PERF-008, NFR-SEC-007, NFR-MAINT-006 | Medium | Keeping the hot path fast while it does more |
+| **M9 — Production hardening** | Memory bounded in bytes; background incident delivery; fork safety and per-process files; process hooks for uncaught exceptions and stop signals; failure-mode tests; contention benchmark | API-021, CFG-011, DIAG-016..017, NFR-MAINT-007..008 | Medium | Threads and signals in a library |
 | *Planned* | Structured error evidence (cause chain, frames, a stack fingerprint); an agent-facing server over stored incidents; outbound trace-context propagation; a bounded, non-blocking delivery queue | — | — | Scope: each is a product decision, not a gap in the above |
 
 ---
@@ -764,6 +802,8 @@ also be available on records that have been stored (rationale: ADR-0004).
 | Sink failures crashing apps | High | Failure isolation policy (`NFR-MAINT-004`). |
 | Retained evidence exhausting memory | High | Total and per-tree bounds with least-recently-active eviction (`DIAG-012`). |
 | Diagnostics amplifying a failure storm | High | Coalescing, de-duplication and a global rate limit on incidents (`DIAG-012`). |
+| Pre-fork servers sharing locks, buffers and files | High | Every owner of a lock, thread, buffer or file starts over in a forked child; `{pid}` in file paths (`NFR-MAINT-007`). |
+| Evidence lost when a container is stopped | High | `install_hooks()` delivers what is buffered on `SIGTERM` (`API-021`); the first incident delivery is made at the trigger (`DIAG-011`). |
 | Secrets leaving the process in an incident | High | Processors run in front of the recorder, so retained evidence is already redacted (`NFR-SEC-002`). |
 
 ---
@@ -802,4 +842,5 @@ also be available on records that have been stored (rationale: ADR-0004).
 | 1.0.0-draft.1 | 2026-06-26 | Initial RFC derived from the architecture dossier (Phases 1–13). |
 | 1.0.0-draft.2 | 2026-06-27 | Implementation delivered M0–M6 (logging, config, processors, diagnostics, performance, plugins, docs & release engineering). Resolved OQ-1..OQ-4. Public API and Record/bundle schemas ready to freeze at 1.0. |
 | 1.0.0-draft.3 | 2026-11-12 | M7 incident evidence. Added `CTX-006` and `SCHEMA-009` (`root_execution`; Record schema 1.1, additive; ADR-0002); §13.1 `DIAG-009..014` (flight recorder and incident document; ADR-0003); `CFG-009`; `NFR-PERF-007`. `API-017` now names every documented public submodule. Opened OQ-5. |
+| 1.0.0-draft.5 | 2026-11-28 | M9 production hardening (ADR-0006). Added `API-021` (process hooks), `CFG-011` (`incident_delivery`), `DIAG-016` (memory bounded in bytes), `DIAG-017` (background delivery), `NFR-MAINT-007` (fork safety), `NFR-MAINT-008` (failure-mode tests). No change to the Record, bundle or incident schemas. |
 | 1.0.0-draft.4 | 2026-11-14 | M8 usable evidence. Added `FR-007` (sampling per execution tree), `FR-008` (file sink), §13.2 `FR-030..033` and `DIAG-015` (stored evidence, the command line, the evidence benchmark; ADR-0004), `API-019..020`, `CTX-007`, `CFG-010`, `EXT-008..009`, `NFR-PERF-008` (ADR-0005), `NFR-SEC-007`, `NFR-MAINT-006`. Resolved OQ-5; extended OQ-3; opened OQ-6. No change to the Record, bundle or incident schemas. |

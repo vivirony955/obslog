@@ -12,6 +12,7 @@ implement or change.
 | [ADR-0003](ADR-0003-flight-recorder.md) | Tail-triggered flight recorder and the incident document | Accepted |
 | [ADR-0004](ADR-0004-stored-evidence.md) | Stored evidence: reading records back, replaying them, and a command line | Accepted |
 | [ADR-0005](ADR-0005-record-construction.md) | Build records by installing the instance dictionary | Accepted |
+| [ADR-0006](ADR-0006-production-hardening.md) | Production hardening: bytes, delivery threads, forks and signals | Accepted |
 
 ## Writing a new ADR
 

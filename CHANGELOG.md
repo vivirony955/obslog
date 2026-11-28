@@ -7,6 +7,56 @@ schema is versioned independently via `schema_version` (`REL-002`).
 
 ## [Unreleased]
 
+### M9 — production hardening
+
+Specification `PRODUCT.md` 1.0.0-draft.5; decision ADR-0006.
+
+#### Added
+- **Memory bounded in bytes** (DIAG-016): `FlightRecorder(max_bytes=32 MB)` by default,
+  enforced like `max_records`; each record is weighed once, outside the lock, with
+  bounded work whatever it holds. `stats()` gains `bytes`. `max_bytes=None` turns it
+  off. Costs 0.4–1.5 µs per retained record.
+- **Background incident delivery** (DIAG-017, CFG-011): `FlightRecorder(delivery=
+  "background")` runs handlers on one recorder-owned thread, keeps each incident's two
+  deliveries in order, settles windows that pass while nothing is emitted, bounds its
+  queue (`undelivered` counts overflow; `pending` is a gauge), and never keeps an
+  abandoned recorder alive. Config: `incident_delivery` (`OBSLOG_INCIDENT_DELIVERY`).
+- **`obslog.install_hooks()`** (API-021): records uncaught exceptions (program and
+  threads) and, on `SIGTERM`, records the signal and shuts the provider down before the
+  signal takes effect — so `docker stop` no longer loses buffered records. Opt-in;
+  returns a function that restores the previous hooks.
+- **Fork safety** (NFR-MAINT-007): one fork hook for the package. In a forked child the
+  provider reports the child's `process.pid`, `Batching` starts with an empty buffer
+  and its own flusher, the recorder starts empty, and every lock is renewed.
+  `File("app-{pid}.jsonl")` gives each process its own file.
+- `IncidentDirectory(fsync=True)` for documents that must survive a power loss.
+- `Batching.stats()`: `buffered`, `batches`, `delivered`, `dropped`.
+- Failure-mode tests (NFR-MAINT-008): a full disk, a hard kill after a failure, a stop
+  signal with and without the hooks, an uncaught exception, a 32-thread storm. The
+  production guide's "What survives what" table states their results.
+- Benchmarks: the cost of the byte bound, and the recorder under eight contending
+  threads (no convoy: 16,000 emits take the same time from one thread or eight).
+
+#### Changed
+- `IncidentDirectory` lists its directory every 32 writes instead of on every write,
+  and prunes from an index in between; processes sharing one directory keep it within
+  `max_files` plus the few written since a listing.
+- `Batching.flush()` and `close()` now pass on to the sink they wrap (`close` through
+  `close` or `shutdown`), as other wrapper sinks do. Previously `obslog.shutdown()`
+  left a batched `File` open.
+- The flight recorder's failure notices are rate limited like the provider's.
+
+#### Fixed
+- Every worker of a pre-fork server reported its master's `process.pid`, so
+  `find_incidents` and `python -m obslog` replayed all workers' records as one process.
+- `Batching` was never garbage-collected: its `atexit` registration and its flusher
+  thread held it for the life of the process. Records in a batch the downstream sink
+  refused were lost without being counted.
+- With `dedup_interval=0`, two triggers racing on different threads could still
+  suppress an incident, because records are timestamped before the recorder's lock.
+
+### M7 and M8
+
 Two milestones since 0.1.0: **M7 — incident evidence** (the flight recorder) and
 **M8 — usable evidence** (stored logs, redaction inside text, a faster core, lifecycle,
 integrations). Specification: `PRODUCT.md` 1.0.0-draft.4; decisions: ADR-0002..0005.

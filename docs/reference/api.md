@@ -29,6 +29,8 @@ See [API stability](stability.md) for the full list and the compatibility policy
 
 ::: obslog.shutdown
 
+::: obslog.install_hooks
+
 ## Logger
 
 ::: obslog.Logger

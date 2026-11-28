@@ -79,7 +79,8 @@ backups: 5              # keep app.jsonl.1 … app.jsonl.5
 ```
 
 The file holds one JSON line per record, which is what `python -m obslog` reads back.
-Give each process its own path.
+Give each process its own path: `{pid}` in it is replaced by the process id, also in
+each worker a pre-fork server forks (`path: /var/log/checkout/app-{pid}.jsonl`).
 
 ### The flight recorder
 
@@ -89,6 +90,7 @@ Two keys switch on the [flight recorder](flight-recorder.md) (`CFG-009`):
 level: INFO            # shipped as it happens
 capture_level: DEBUG   # retained in memory, released when an execution fails
 incident_dir: /var/log/checkout/incidents   # one evidence document per failure
+incident_delivery: background   # optional: run handlers off the request's thread
 ```
 
 `capture_level` must be at or below `level`. Neither key can be combined with
@@ -113,6 +115,7 @@ obslog.configure_from_env()
 | `OBSLOG_SAMPLE_RATE` | `sample_rate` | fraction of execution trees to keep |
 | `OBSLOG_CAPTURE_LEVEL` | `capture_level` | flight recorder: level retained in memory |
 | `OBSLOG_INCIDENT_DIR` | `incident_dir` | flight recorder: directory for incident documents |
+| `OBSLOG_INCIDENT_DELIVERY` | `incident_delivery` | `inline` / `background` |
 | `OBSLOG_CAPTURE_CALLER` | `capture_caller` | `true` to record source locations |
 | `OBSLOG_SERVICE_NAME` | `resource["service.name"]` | |
 | `OBSLOG_ENV` | `resource["deployment.environment"]` | |
@@ -152,8 +155,8 @@ obslog.flush()  # deliver what sinks are holding: batches, open incidents
 obslog.shutdown()  # flush, then close files, threads and connections
 ```
 
-Call one before a process stops without a clean exit. See the
-[Production checklist](production.md).
+Call one before a process stops without a clean exit, or let `obslog.install_hooks()`
+do it on `SIGTERM`. See the [Production checklist](production.md).
 
 ## Validation
 

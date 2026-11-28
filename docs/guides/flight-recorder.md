@@ -187,6 +187,7 @@ not to amplify one (`DIAG-012`):
 | Option | Default | What it bounds |
 |---|---|---|
 | `max_records` | 10,000 | Retained records in total. The least recently active trees are evicted first. |
+| `max_bytes` | 32 MB | The estimated memory of retained records, enforced the same way. A tree over it on its own loses its oldest records. |
 | `max_records_per_tree` | 1,000 | One tree. Its oldest records are dropped first. |
 | `max_incident_records` | 500 | One incident document. The failing execution, its ancestors and descendants are kept first; a quarter is held back for what follows the trigger. |
 | `linger` | 10 s | One failure unwinding through nested scopes is one incident. |
@@ -200,13 +201,27 @@ withheld since the last one — which also tells you how often the failure is re
 
 ```python
 recorder.stats()
-# {'buffered': 812, 'trees': 37, 'open': 1, 'forwarded': 15230, 'released': 96,
-#  'triggers': 9, 'incidents': 4, 'coalesced': 4, 'suppressed': 1, 'dropped': 0,
-#  'handler_errors': 0}
+# {'buffered': 812, 'bytes': 701440, 'trees': 37, 'open': 1, 'pending': 0,
+#  'forwarded': 15230, 'released': 96, 'triggers': 9, 'incidents': 4,
+#  'coalesced': 4, 'suppressed': 1, 'dropped': 0, 'handler_errors': 0,
+#  'undelivered': 0}
 ```
 
-Memory is roughly 1 KB per retained record — about 10 MB at the default `max_records`.
-Lower it on a constrained device.
+A record with a few short fields takes about 1 KB; one carrying a large payload takes
+what the payload takes, which is why memory is bounded in bytes as well as in records.
+The size is an estimate — the text and containers a record carries, within about 30% —
+and costs 0.4–1.5 µs per retained record; `max_bytes=None` turns it off. Lower both
+bounds on a constrained device.
+
+## Where handlers run
+
+| `delivery=` | Handlers run | Trade |
+|---|---|---|
+| `"inline"` (default) | on the thread that logged the record, before the call returns | The first delivery is durable at once, even if the process dies next; the request waits for the handler. |
+| `"background"` | on one thread owned by the recorder | Nothing waits for a handler, and a window that passes while the process is quiet still settles; up to 256 incidents queue, beyond that they are counted as `undelivered`. |
+
+Either way the two deliveries of an incident arrive in order, and `flush()` returns
+once they are out — or, for a handler that never returns, after five seconds.
 
 ## Redaction
 
@@ -218,8 +233,12 @@ what `Redact` recognizes and what it cannot.
 
 ## Evidence on demand
 
-`snapshot()` returns what is retained as an incident, without a trigger — for an
-unhandled exception, a signal, or a "report a problem" action. It is returned, not
+For unhandled exceptions and stop signals, `obslog.install_hooks()` is usually all you
+need: it records them, and the recorder triggers on that record like any other (see the
+[Production checklist](production.md)).
+
+`snapshot()` returns what is retained as an incident, without a trigger — for a "report
+a problem" action, a health endpoint, or a hook of your own. It is returned, not
 delivered:
 
 ```python
