@@ -98,7 +98,7 @@ def test_load_file_yaml_or_reports_missing_extra(tmp_path: Path) -> None:
     try:
         import yaml  # noqa: F401
     except ImportError:
-        with pytest.raises(ImportError, match=r"obslog\[yaml\]"):
+        with pytest.raises(ImportError, match=r"obslog-sdk\[yaml\]"):
             load_file(path)
     else:
         assert load_file(path) == {"level": "WARNING"}

@@ -172,7 +172,7 @@ def test_record_to_otel_carries_the_execution_tree_keys() -> None:
 def test_otel_exporter_requires_extra_when_absent() -> None:
     if importlib.util.find_spec("opentelemetry") is not None:
         pytest.skip("opentelemetry is installed")
-    with pytest.raises(ImportError, match="obslog\\[otel\\]"):
+    with pytest.raises(ImportError, match="obslog-sdk\\[otel\\]"):
         OTelExporter()
 
 
