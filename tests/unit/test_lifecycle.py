@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 import obslog
+import obslog.core.notices as notices_module
 import obslog.core.provider as provider_module
 from obslog.core.context import get_context
 from obslog.processors import Enrich
@@ -146,7 +147,7 @@ def test_sink_failure_notices_are_rate_limited(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     now = [1000.0]
-    monkeypatch.setattr(provider_module.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(notices_module.time, "monotonic", lambda: now[0])
     provider = obslog.Telemetry(level="TRACE", sinks=[Boom()])
     log = provider.get_logger("t")
 

@@ -28,9 +28,16 @@ Records with no execution at all share a single *unscoped* group.
 
 The recorder is an ordinary sink (FR-005): it does not change the ``Sink`` contract. It
 performs no I/O of its own, is domain-agnostic (its defaults read only reserved Record
-fields; PRIN-002) and never calls a model (PRIN-008). Memory is bounded, incident
-production is coalesced and rate limited, and any evidence dropped by those limits is
-counted and reported rather than lost silently (DIAG-012).
+fields; PRIN-002) and never calls a model (PRIN-008). Memory is bounded both in records
+and in bytes (DIAG-016), incident production is coalesced and rate limited, and any
+evidence dropped by those limits is counted and reported rather than lost silently
+(DIAG-012).
+
+Handlers run on the emitting thread by default, which is what makes the first delivery
+durable and keeps the recorder free of threads. ``delivery="background"`` moves them to
+one daemon thread instead (DIAG-017): no application thread waits for a handler, and an
+incident whose window has passed is delivered on time even when the application has
+gone quiet.
 
 Because records are retained, the provider level must admit them: set the provider to
 the *capture* level and let ``live_level`` decide what is shipped::
@@ -48,7 +55,6 @@ import atexit
 import contextlib
 import os
 import re
-import sys
 import threading
 import time
 import weakref
@@ -60,7 +66,9 @@ from typing import Callable
 
 from obslog.api.levels import Level
 from obslog.api.protocols import IdGenerator, Sink
+from obslog.core import forksafe
 from obslog.core.ids import default_id_generator
+from obslog.core.notices import Notices
 from obslog.core.record import Record
 from obslog.diagnostics.incident import Incident, is_completion
 
@@ -69,8 +77,18 @@ _MAX_DEPTH = 64
 #: Upper bound on distinct fingerprints tracked for de-duplication.
 _MAX_FINGERPRINTS = 1024
 _MINUTE_NS = 60 * 1_000_000_000
+_SECOND_NS = 1_000_000_000
 _SEQ = attrgetter("seq")
 _UNSAFE_NAME = re.compile(r"[^A-Za-z0-9_-]")
+#: Default bound on the estimated bytes of retained records (DIAG-016).
+_DEFAULT_MAX_BYTES = 32 * 1024 * 1024
+#: Stands in for "no limit" so the hot path compares integers either way.
+_UNBOUNDED = 1 << 62
+_DELIVERIES = ("inline", "background")
+#: Incidents waiting for the background thread; beyond this they are counted and dropped.
+_MAX_PENDING = 256
+#: Seconds ``flush()``/``close()`` wait for a delivery already running on that thread.
+_DRAIN_TIMEOUT = 5.0
 
 
 def _threshold(level: Level | str | int) -> int:
@@ -95,23 +113,16 @@ def _default_fingerprint(record: Record) -> str:
     return record.event if detail is None else f"{record.event}:{detail}"
 
 
-def _notice(what: str, exc: Exception) -> None:
-    # Failure isolation: recorder problems never reach the call site (NFR-MAINT-004).
-    with contextlib.suppress(Exception):
-        print(
-            f"[obslog] flight recorder {what} failed: {type(exc).__name__}: {exc}",
-            file=sys.stderr,
-        )
-
-
 class _Entry:
-    """One retained record, its emission order, and whether it was shipped downstream."""
+    """One retained record, its emission order, size, and whether it was shipped."""
 
-    __slots__ = ("delivered", "record", "seq")
+    __slots__ = ("delivered", "record", "seq", "size")
 
-    def __init__(self, record: Record, seq: int) -> None:
+    def __init__(self, record: Record, seq: int, size: int) -> None:
         self.record = record
         self.seq = seq
+        #: Estimated bytes held by the record; 0 when bytes are not being counted.
+        self.size = size
         self.delivered = False
 
 
@@ -160,16 +171,73 @@ class _Open:
 class _Group:
     """The retained records of one execution tree, oldest first."""
 
-    __slots__ = ("entries", "hot_until", "open", "truncated")
+    __slots__ = ("bytes", "entries", "hot_until", "open", "truncated")
 
     def __init__(self) -> None:
         self.entries: deque[_Entry] = deque()
+        #: Estimated bytes of ``entries``.
+        self.bytes = 0
         #: Monotonic deadline until which this tree is verbose and raises no incident.
         self.hot_until = 0
         #: The incident this tree is currently collecting for, if any.
         self.open: _Open | None = None
-        #: Records of this tree dropped by the per-tree limit.
+        #: Records of this tree dropped by a per-tree limit.
         self.truncated = 0
+
+
+class _Mailbox:
+    """What the recorder and its background delivery thread share (DIAG-017)."""
+
+    __slots__ = ("busy", "cond", "pending", "stopped", "wake_at")
+
+    def __init__(self) -> None:
+        self.cond = threading.Condition()
+        self.pending: deque[Incident] = deque()
+        #: The thread is delivering a batch it has already taken out of ``pending``.
+        self.busy = False
+        self.stopped = False
+        #: Monotonic time of the earliest window still open, for the thread to wake at.
+        self.wake_at: int | None = None
+
+
+def _stop(mailbox: _Mailbox) -> None:
+    with mailbox.cond:
+        mailbox.stopped = True
+        mailbox.cond.notify_all()
+
+
+def _courier(reference: weakref.ReferenceType[FlightRecorder], mailbox: _Mailbox) -> None:
+    """Deliver queued incidents, and settle windows that pass while nothing is emitted.
+
+    Holds the recorder only while it works, so an abandoned recorder can be collected;
+    its finalizer then stops this thread.
+    """
+    while True:
+        with mailbox.cond:
+            while not mailbox.pending and not mailbox.stopped:
+                wake_at = mailbox.wake_at
+                if wake_at is None:
+                    mailbox.cond.wait()
+                    continue
+                remaining = wake_at - time.monotonic_ns()
+                if remaining <= 0 or not mailbox.cond.wait(remaining / _SECOND_NS):
+                    break  # a window has passed: settle it
+            if mailbox.stopped and not mailbox.pending:
+                return
+            batch = list(mailbox.pending)
+            mailbox.pending.clear()
+            mailbox.busy = True
+        recorder = reference()
+        try:
+            if recorder is None:
+                return
+            batch.extend(recorder._settle_overdue(mailbox))
+            recorder._deliver(batch)
+        finally:
+            del recorder
+            with mailbox.cond:
+                mailbox.busy = False
+                mailbox.cond.notify_all()
 
 
 def _core_executions(entries: Iterable[_Entry], anchor: str | None) -> set[str | None]:
@@ -208,7 +276,7 @@ def _settle_at_exit(reference: weakref.ReferenceType[FlightRecorder]) -> None:
     recorder = reference()
     if recorder is not None:
         with contextlib.suppress(Exception):
-            recorder._deliver(recorder._settle_all())
+            recorder._drain()
 
 
 class FlightRecorder:
@@ -226,10 +294,23 @@ class FlightRecorder:
             :class:`~obslog.diagnostics.incident.Incident`: once when it triggers
             (``final=False``) and once when its tree has settled (``final=True``), with
             the same ``incident_id`` — or just once, final, when there is nothing to
-            wait for. Handlers run synchronously on the emitting thread; one that
+            wait for. Handlers may be called from several threads at once; one that
             raises is isolated.
+        delivery: Where handlers run. ``"inline"`` (the default): on the thread that
+            emitted the record, before the log call returns — the first delivery is
+            then durable even if the process dies a moment later. ``"background"``:
+            on one daemon thread owned by the recorder, so no application thread
+            waits for a handler, and a ``linger`` window that passes while nothing is
+            emitted still settles on time. At most 256 incidents wait for that
+            thread; beyond that they are counted as ``undelivered`` and dropped.
         max_records: Upper bound on retained records across all execution trees. The
             least recently active trees are evicted first.
+        max_bytes: Upper bound on the estimated memory of retained records, in bytes
+            (DIAG-016); ``None`` for no bound but ``max_records``. Enforced like
+            ``max_records``: least recently active trees go first, and a tree that
+            holds more than the bound on its own loses its oldest records. A single
+            record larger than the bound is still retained, alone. The estimate counts
+            the text and containers a record carries, not the objects it refers to.
         max_records_per_tree: Upper bound for a single execution tree; its oldest
             records are dropped first. Defaults to ``min(max_records, 1000)``.
         max_incident_records: Upper bound on the records in one incident. A quarter is
@@ -256,7 +337,9 @@ class FlightRecorder:
         on_incident: Callable[[Incident], None]
         | Iterable[Callable[[Incident], None]]
         | None = None,
+        delivery: str = "inline",
         max_records: int = 10_000,
+        max_bytes: int | None = _DEFAULT_MAX_BYTES,
         max_records_per_tree: int | None = None,
         max_incident_records: int = 500,
         linger: float = 10.0,
@@ -265,8 +348,12 @@ class FlightRecorder:
         fingerprint: Callable[[Record], str] | None = None,
         id_generator: IdGenerator | None = None,
     ) -> None:
+        if delivery not in _DELIVERIES:
+            raise ValueError(f"delivery must be one of {list(_DELIVERIES)}, got {delivery!r}")
         if max_records < 1:
             raise ValueError(f"max_records must be >= 1, got {max_records}")
+        if max_bytes is not None and max_bytes < 1:
+            raise ValueError(f"max_bytes must be >= 1 or None, got {max_bytes}")
         if max_records_per_tree is None:
             max_records_per_tree = min(max_records, 1000)
         if max_records_per_tree < 1:
@@ -294,7 +381,10 @@ class FlightRecorder:
         else:
             self._handlers = tuple(on_incident)
 
+        self._background = delivery == "background"
         self._max_records = max_records
+        self._weigh = max_bytes is not None
+        self._max_bytes = max_bytes if max_bytes is not None else _UNBOUNDED
         self._per_tree = min(max_records_per_tree, max_records)
         self._max_incident_records = max_incident_records
         self._linger_ns = _seconds_to_ns("linger", linger)
@@ -305,18 +395,7 @@ class FlightRecorder:
             id_generator if id_generator is not None else default_id_generator
         )
 
-        self._lock = threading.Lock()
-        self._local = threading.local()
-        # Execution-tree key -> retained records; least recently active tree first.
-        self._groups: OrderedDict[str | None, _Group] = OrderedDict()
-        self._total = 0
-        self._seq = 0
-        # Incidents still collecting, earliest deadline first.
-        self._open: deque[_Open] = deque()
-        # fingerprint -> [quiet until (monotonic ns), incidents suppressed since the last]
-        self._fingerprints: OrderedDict[str, list[int]] = OrderedDict()
-        self._window_start = 0
-        self._window_count = 0
+        self._notices = Notices()
         self._counters = {
             "forwarded": 0,
             "released": 0,
@@ -326,10 +405,31 @@ class FlightRecorder:
             "suppressed": 0,
             "dropped": 0,
             "handler_errors": 0,
+            "undelivered": 0,
         }
-        self._register_fork_handler()
+        self._start_over()
+        forksafe.track(self)
         # Settle what is still open at interpreter exit, without keeping self alive.
         atexit.register(_settle_at_exit, weakref.ref(self))
+
+    def _start_over(self) -> None:
+        """(Re)create the mutable state: at construction, and in a forked child."""
+        self._lock = threading.Lock()
+        self._local = threading.local()
+        # Execution-tree key -> retained records; least recently active tree first.
+        self._groups: OrderedDict[str | None, _Group] = OrderedDict()
+        self._total = 0
+        self._bytes = 0
+        self._seq = 0
+        # Incidents still collecting, earliest deadline first.
+        self._open: deque[_Open] = deque()
+        # fingerprint -> [quiet until (monotonic ns), incidents suppressed since the last]
+        self._fingerprints: OrderedDict[str, list[int]] = OrderedDict()
+        self._window_start = 0
+        self._window_count = 0
+        # Background delivery (DIAG-017): created on the first incident.
+        self._mailbox: _Mailbox | None = None
+        self._courier: threading.Thread | None = None
 
     # -- Sink protocol -----------------------------------------------------
 
@@ -341,6 +441,8 @@ class FlightRecorder:
         # A handler that logs must not re-trigger the recorder it is running inside.
         triggered = self._is_trigger(record) and not getattr(self._local, "delivering", False)
         fingerprint = self._fingerprint_of(record) if triggered and self._handlers else ""
+        # Pure, so it is worked out before taking the lock (DIAG-016).
+        size = record._approx_bytes() if self._weigh else 0
 
         sink = self._sink
         single: Record | None = None
@@ -351,7 +453,7 @@ class FlightRecorder:
             if self._open and self._open[0].deadline <= now:
                 self._settle_due(now, incidents)
             self._seq += 1
-            entry = _Entry(record, self._seq)
+            entry = _Entry(record, self._seq, size)
             key = record.root_execution or record.execution_id
             group = self._retain(key, entry)
             hot = group.hot_until > now
@@ -393,6 +495,12 @@ class FlightRecorder:
                 counters["forwarded"] += 1
                 single = record
 
+            if self._background and incidents:
+                # Hand over under the lock, so the courier sees the deliveries of one
+                # incident in the order they were made.
+                self._post(incidents)
+                incidents = []
+
         try:
             if sink is not None:
                 if backlog is not None:
@@ -406,18 +514,31 @@ class FlightRecorder:
                 self._deliver(incidents)
 
     def flush(self) -> None:
-        """Settle every open incident, then flush the downstream sink.
+        """Deliver every open and queued incident, then flush the downstream sink.
 
-        Retained records are *not* released: only a trigger does that.
+        Open incidents are settled and delivered on the calling thread, so the evidence
+        is out when this returns; with ``delivery="background"`` it also waits, for a
+        few seconds at most, for a delivery that thread has already started. Retained
+        records are *not* released: only a trigger does that.
         """
-        self._deliver(self._settle_all())
+        self._drain()
         flush = getattr(self._sink, "flush", None)
         if callable(flush):
             flush()
 
     def close(self) -> None:
-        """Settle every open incident, then close the downstream sink if it can be."""
-        self._deliver(self._settle_all())
+        """Flush as :meth:`flush` does, stop the delivery thread, close the sink.
+
+        The recorder stays usable: a later incident starts a new delivery thread.
+        """
+        self._drain()
+        with self._lock:
+            mailbox, courier = self._mailbox, self._courier
+            self._mailbox = self._courier = None
+        if mailbox is not None:
+            _stop(mailbox)
+        if courier is not None and courier is not threading.current_thread():
+            courier.join(timeout=_DRAIN_TIMEOUT)
         close = getattr(self._sink, "close", None)
         if callable(close):
             close()
@@ -462,18 +583,24 @@ class FlightRecorder:
     def stats(self) -> dict[str, int]:
         """Return counters describing what the recorder has done (self-observability).
 
-        ``buffered``, ``trees`` and ``open`` (incidents still collecting) are current
-        gauges; the rest are totals: ``forwarded`` (shipped as emitted), ``released``
-        (shipped late because of a trigger), ``triggers``, ``incidents``, ``coalesced``
-        (triggers folded into an open incident), ``suppressed`` (incidents withheld by
-        de-duplication or the rate limit), ``dropped`` (retained records lost to a
-        memory limit) and ``handler_errors``.
+        ``buffered``, ``bytes`` (their estimated memory; 0 without ``max_bytes``),
+        ``trees``, ``open`` (incidents still collecting) and ``pending`` (incidents
+        waiting for the delivery thread) are current gauges; the rest are totals:
+        ``forwarded`` (shipped as emitted), ``released`` (shipped late because of a
+        trigger), ``triggers``, ``incidents``, ``coalesced`` (triggers folded into an
+        open incident), ``suppressed`` (incidents withheld by de-duplication or the
+        rate limit), ``dropped`` (retained records lost to a memory limit),
+        ``handler_errors`` and ``undelivered`` (deliveries lost because the delivery
+        thread's queue was full).
         """
         with self._lock:
+            mailbox = self._mailbox
             return {
                 "buffered": self._total,
+                "bytes": self._bytes,
                 "trees": len(self._groups),
                 "open": sum(not collecting.done for collecting in self._open),
+                "pending": len(mailbox.pending) if mailbox is not None else 0,
                 **self._counters,
             }
 
@@ -486,15 +613,20 @@ class FlightRecorder:
         try:
             return bool(predicate(record))
         except Exception as exc:
-            _notice("trigger", exc)
+            self._notice("trigger", exc)
             return False
 
     def _fingerprint_of(self, record: Record) -> str:
         try:
             return str(self._fingerprint(record))
         except Exception as exc:
-            _notice("fingerprint", exc)
+            self._notice("fingerprint", exc)
             return _default_fingerprint(record)
+
+    def _notice(self, what: str, exc: Exception) -> None:
+        # Failure isolation: recorder problems never reach the call site (NFR-MAINT-004),
+        # and one that repeats on every record does not flood stderr either.
+        self._notices(what, f"flight recorder {what} failed: {type(exc).__name__}: {exc}")
 
     # -- retention (all called with the lock held) --------------------------
 
@@ -505,18 +637,28 @@ class FlightRecorder:
             group = groups[key] = _Group()
         else:
             groups.move_to_end(key)
-        group.entries.append(entry)
+        entries = group.entries
+        entries.append(entry)
+        group.bytes += entry.size
         self._total += 1
-        if len(group.entries) > self._per_tree:
-            group.entries.popleft()
+        self._bytes += entry.size
+        # A tree that is over a limit on its own loses its oldest records; the newest
+        # one, just added, always stays.
+        while len(entries) > 1 and (len(entries) > self._per_tree or group.bytes > self._max_bytes):
+            oldest = entries.popleft()
+            group.bytes -= oldest.size
             group.truncated += 1
             self._total -= 1
+            self._bytes -= oldest.size
             self._counters["dropped"] += 1
-        while self._total > self._max_records:
-            # The active tree is last and fits within the limit on its own, so this
-            # only ever evicts other, less recently active trees.
+        while (self._total > self._max_records or self._bytes > self._max_bytes) and len(
+            groups
+        ) > 1:
+            # The active tree is last and now fits within the limits on its own, so
+            # this only ever evicts other, less recently active trees.
             _, stale = groups.popitem(last=False)
             self._total -= len(stale.entries)
+            self._bytes -= stale.bytes
             self._counters["dropped"] += len(stale.entries)
         return group
 
@@ -568,7 +710,9 @@ class FlightRecorder:
                 fingerprints.popitem(last=False)
         else:
             fingerprints.move_to_end(fingerprint)
-        if state[0] > now or not self._within_rate(now):
+        # Records are timestamped before the lock is taken, so a trigger can arrive with
+        # a time a little older than the last one: a zero interval must never suppress.
+        if (self._dedup_ns and state[0] > now) or not self._within_rate(now):
             state[1] += 1
             self._counters["suppressed"] += 1
             return None
@@ -644,12 +788,6 @@ class FlightRecorder:
             if not collecting.done:
                 out.append(self._settle(collecting))
 
-    def _settle_all(self) -> list[Incident]:
-        with self._lock:
-            settled = [self._settle(collecting) for collecting in self._open if not collecting.done]
-            self._open.clear()
-            return settled
-
     def _deliver(self, incidents: list[Incident]) -> None:
         if not incidents:
             return
@@ -662,33 +800,96 @@ class FlightRecorder:
                     except Exception as exc:
                         with self._lock:
                             self._counters["handler_errors"] += 1
-                        _notice(f"incident handler {type(handler).__name__}", exc)
+                        self._notice(f"incident handler {type(handler).__name__}", exc)
         finally:
             self._local.delivering = False
 
+    # -- background delivery (DIAG-017) --------------------------------------
+
+    def _post(self, incidents: list[Incident]) -> None:
+        """Queue ``incidents`` for the delivery thread, starting it if needed (lock held)."""
+        mailbox, courier = self._mailbox, self._courier
+        if mailbox is None or courier is None or not courier.is_alive():
+            carried = mailbox.pending if mailbox is not None else ()
+            mailbox = self._mailbox = _Mailbox()
+            mailbox.pending.extend(carried)
+            courier = self._courier = threading.Thread(
+                target=_courier,
+                args=(weakref.ref(self), mailbox),
+                name="obslog-incidents",
+                daemon=True,
+            )
+            # Stop the thread once nothing else refers to this recorder.
+            weakref.finalize(self, _stop, mailbox)
+            courier.start()
+        with mailbox.cond:
+            pending = mailbox.pending
+            for incident in incidents:
+                if len(pending) < _MAX_PENDING:
+                    pending.append(incident)
+                else:
+                    self._counters["undelivered"] += 1
+            mailbox.wake_at = self._open[0].deadline if self._open else None
+            mailbox.cond.notify_all()
+
+    def _settle_overdue(self, mailbox: _Mailbox) -> list[Incident]:
+        """Settle the windows that passed while nothing was emitted (delivery thread)."""
+        settled: list[Incident] = []
+        with self._lock:
+            now = time.monotonic_ns()
+            if self._open and self._open[0].deadline <= now:
+                self._settle_due(now, settled)
+            with mailbox.cond:
+                mailbox.wake_at = self._open[0].deadline if self._open else None
+        return settled
+
+    def _drain(self) -> None:
+        """Settle every open incident and get every incident delivered (flush/close/exit).
+
+        With a live delivery thread the settled incidents join its queue — one thread
+        delivering keeps the deliveries of each incident in order — and this waits for
+        the queue to empty, for ``_DRAIN_TIMEOUT`` at most. Otherwise, or when called
+        from a handler on that thread, everything is delivered here.
+        """
+        current = threading.current_thread()
+        with self._lock:
+            settled = [self._settle(collecting) for collecting in self._open if not collecting.done]
+            self._open.clear()
+            mailbox, courier = self._mailbox, self._courier
+            relay = mailbox is not None and courier is not None and courier.is_alive()
+            if relay and courier is not current:
+                if settled:
+                    self._post(settled)
+                settled = []
+            elif mailbox is not None:
+                with mailbox.cond:
+                    settled[:0] = mailbox.pending  # queued deliveries go first
+                    mailbox.pending.clear()
+                    mailbox.wake_at = None
+                mailbox = None
+            else:
+                mailbox = None
+        self._deliver(settled)
+        if mailbox is None:
+            return
+        deadline = time.monotonic() + _DRAIN_TIMEOUT
+        with mailbox.cond:
+            while mailbox.pending or mailbox.busy:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or mailbox.stopped:
+                    break
+                mailbox.cond.wait(remaining)
+
     # -- fork safety -------------------------------------------------------
 
-    def _register_fork_handler(self) -> None:
-        register = getattr(os, "register_at_fork", None)
-        if register is None:  # pragma: no cover - platforms without fork (Windows)
-            return
-        reference = weakref.ref(self)
+    def _after_fork(self) -> None:
+        """Start clean in a forked child: fresh locks, no parent records, no thread.
 
-        def _after_fork_in_child() -> None:  # pragma: no cover - exercised only on fork
-            recorder = reference()
-            if recorder is not None:
-                recorder._reset_after_fork()
-
-        register(after_in_child=_after_fork_in_child)
-
-    def _reset_after_fork(self) -> None:
-        """Start clean in a forked child: a fresh lock and none of the parent's records."""
-        self._lock = threading.Lock()
-        self._local = threading.local()
-        self._groups.clear()
-        self._open.clear()
-        self._fingerprints.clear()
-        self._total = 0
+        The parent's open incidents stay the parent's to deliver; delivering them from
+        the child too would duplicate them.
+        """
+        self._start_over()
+        self._notices._after_fork()
 
 
 class IncidentDirectory:
@@ -701,21 +902,43 @@ class IncidentDirectory:
     devices, on-premise appliances, batch jobs, CI — and as the pickup point for an
     external agent.
 
+    Writing costs one file and a rename: the directory is listed on first use and then
+    every 32 writes, and between listings the bound is kept from what this handler
+    wrote. Several processes may share one directory (each worker of a pre-fork server,
+    say); each prunes what it sees, so the directory stays within ``max_files`` plus
+    the few written since the last listing.
+
     Args:
         path: Directory to write into; created on first use.
         max_files: Upper bound on retained incident files.
         indent: JSON indentation; ``None`` writes one compact line.
+        fsync: Also force each document to the storage device before it is renamed
+            into place, so that it survives a power loss and not just the death of the
+            process. Costs a disk round trip per delivery.
     """
 
+    #: Writes between two listings of the directory.
+    _RESCAN = 32
+
     def __init__(
-        self, path: str | os.PathLike[str], *, max_files: int = 200, indent: int | None = None
+        self,
+        path: str | os.PathLike[str],
+        *,
+        max_files: int = 200,
+        indent: int | None = None,
+        fsync: bool = False,
     ) -> None:
         if max_files < 1:
             raise ValueError(f"max_files must be >= 1, got {max_files}")
         self._path = Path(path)
         self._max_files = max_files
         self._indent = indent
+        self._fsync = fsync
         self._lock = threading.Lock()
+        # File names, oldest first, as of the last listing plus what was written since.
+        self._index: OrderedDict[str, None] = OrderedDict()
+        self._since_listing = self._RESCAN  # list on first use
+        forksafe.track(self)
 
     @property
     def path(self) -> Path:
@@ -726,21 +949,50 @@ class IncidentDirectory:
         payload = incident.to_json(indent=self._indent).encode("utf-8")
         # Never let an incident id choose where the file goes.
         name = _UNSAFE_NAME.sub("_", incident.incident_id) or "incident"
+        filename = f"{name}.json"
         with self._lock:
-            self._path.mkdir(parents=True, exist_ok=True)
-            temporary = self._path / f".{name}.json.tmp"
-            temporary.write_bytes(payload)
-            os.replace(temporary, self._path / f"{name}.json")
+            if self._since_listing >= self._RESCAN:
+                self._path.mkdir(parents=True, exist_ok=True)
+            temporary = self._path / f".{name}.{os.getpid()}.tmp"
+            try:
+                self._write(temporary, payload)
+            except FileNotFoundError:  # the directory was removed since the listing
+                self._path.mkdir(parents=True, exist_ok=True)
+                self._write(temporary, payload)
+            os.replace(temporary, self._path / filename)
+            index = self._index
+            index[filename] = None
+            index.move_to_end(filename)
+            self._since_listing += 1
+            if self._since_listing >= self._RESCAN:
+                self._list()
             self._prune()
 
-    def _prune(self) -> None:
-        aged: list[tuple[int, str, Path]] = []
+    def _write(self, path: Path, payload: bytes) -> None:
+        with open(path, "wb") as handle:
+            handle.write(payload)
+            if self._fsync:
+                handle.flush()
+                os.fsync(handle.fileno())
+
+    def _list(self) -> None:
+        aged: list[tuple[int, str]] = []
         for candidate in self._path.glob("*.json"):
             try:
-                aged.append((candidate.stat().st_mtime_ns, candidate.name, candidate))
+                aged.append((candidate.stat().st_mtime_ns, candidate.name))
             except OSError:  # pragma: no cover - removed concurrently by another process
                 continue
         aged.sort()
-        for _, _, stale in aged[: max(0, len(aged) - self._max_files)]:
+        self._index = OrderedDict((name, None) for _, name in aged)
+        self._since_listing = 0
+
+    def _prune(self) -> None:
+        index = self._index
+        while len(index) > self._max_files:
+            stale, _ = index.popitem(last=False)
             with contextlib.suppress(OSError):
-                stale.unlink()
+                (self._path / stale).unlink()
+
+    def _after_fork(self) -> None:
+        self._lock = threading.Lock()
+        self._since_listing = self._RESCAN  # what the parent wrote next is unknown here

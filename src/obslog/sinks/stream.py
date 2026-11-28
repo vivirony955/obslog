@@ -12,6 +12,7 @@ import threading
 from typing import TextIO
 
 from obslog.api.protocols import Formatter
+from obslog.core import forksafe
 from obslog.core.record import Record
 from obslog.formatters._console import ConsoleFormatter
 from obslog.formatters._json import JsonFormatter
@@ -28,6 +29,7 @@ class Stream:
             format = ConsoleFormatter() if is_tty else JsonFormatter()
         self._format: Formatter = format
         self._lock = threading.Lock()
+        forksafe.track(self)
 
     def emit(self, record: Record) -> None:
         line = self._format.format(record)
@@ -38,3 +40,7 @@ class Stream:
     def flush(self) -> None:
         with self._lock:
             self._stream.flush()
+
+    def _after_fork(self) -> None:
+        # A write in progress on another thread at the fork never finishes here.
+        self._lock = threading.Lock()

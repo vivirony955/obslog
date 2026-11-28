@@ -302,3 +302,14 @@ def test_configured_file_sink_end_to_end(tmp_path: Path) -> None:
     stored = json.loads(line)
     assert stored["metadata"] == {"header": "***"}
     assert stored["caller"]["function"].endswith("test_configured_file_sink_end_to_end")
+
+
+def test_incident_delivery_is_configurable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OBSLOG_INCIDENT_DELIVERY", "background")
+    monkeypatch.setenv("OBSLOG_CAPTURE_LEVEL", "DEBUG")
+    provider = obslog.configure_from_env()
+    [recorder] = provider._sinks
+    assert getattr(recorder, "_background", False) is True
+
+    with pytest.raises(ValueError, match="incident_delivery"):
+        obslog.configure_from_mapping({"incident_delivery": "eventually"})

@@ -84,3 +84,37 @@ def test_bench_recorder_many_trees(benchmark: object) -> None:
             log.debug("order.completed", order_id=7, duration_ms=12)
 
     benchmark(run)
+
+
+def test_bench_recorder_retained_emit_without_byte_bound(benchmark: object) -> None:
+    # As test_bench_recorder_retained_emit, without weighing records (DIAG-016): the
+    # difference is what bounding memory in bytes costs.
+    recorder = FlightRecorder(Null(), live_level="INFO", max_bytes=None)
+    log = obslog.Telemetry(level="DEBUG", sinks=[recorder]).get_logger("bench")
+    with obslog.context(execution_id="x"):
+        benchmark(lambda: log.debug("order.completed", order_id=7, duration_ms=12))
+
+
+@pytest.mark.parametrize("threads", [1, 8])
+def test_bench_recorder_contended(benchmark: object, threads: int) -> None:
+    # The same 16,000 retained emits, from one thread or split across eight: how much
+    # the recorder's lock costs when every thread logs at once (NFR-PERF-007).
+    import threading
+
+    recorder = FlightRecorder(Null(), live_level="INFO", max_records=5_000)
+    log = obslog.Telemetry(level="DEBUG", sinks=[recorder]).get_logger("bench")
+    per_thread = 16_000 // threads
+
+    def work(worker: int) -> None:
+        for n in range(per_thread):
+            with obslog.context(execution_id=f"w{worker}-{n % 50}"):
+                log.debug("order.completed", order_id=n)
+
+    def run() -> None:
+        pool = [threading.Thread(target=work, args=(worker,)) for worker in range(threads)]
+        for thread in pool:
+            thread.start()
+        for thread in pool:
+            thread.join()
+
+    benchmark.pedantic(run, rounds=5, iterations=1)  # type: ignore[attr-defined]

@@ -85,6 +85,55 @@ _TYPE_NAMES = {str: "a string", int: "an integer", Mapping: "an object"}
 _new = object.__new__
 _set = object.__setattr__
 
+#: What a retained record costs before anything it carries is counted: the instance,
+#: its field dictionary, and the short strings every record has (ADR-0005).
+_RECORD_BYTES = 640
+#: Allowance for one entry of a mapping (its key and slot) or one item of a sequence.
+_ENTRY_BYTES = 60
+_ITEM_BYTES = 8
+_SCALAR_BYTES = 32
+_TEXT_BYTES = 50
+#: Most values looked at while weighing one record; the rest are counted, not visited.
+_MAX_WEIGHED = 2048
+_SCALARS = frozenset({int, float, bool, type(None)})
+_SEQUENCES = frozenset({list, tuple, set, frozenset})
+
+
+def _weigh(value: object) -> int:
+    """Approximate the bytes ``value`` holds, visiting a bounded number of values.
+
+    Iterative and budgeted, so a deep, huge or self-referencing structure costs a
+    bounded amount of work and cannot recurse without end.
+    """
+    size = 0
+    budget = _MAX_WEIGHED
+    stack = [value]
+    while stack and budget > 0:
+        budget -= 1
+        item = stack.pop()
+        kind = type(item)
+        if kind is str or kind is bytes:
+            size += _TEXT_BYTES + len(item)  # type: ignore[arg-type]
+        elif kind in _SCALARS:
+            size += _SCALAR_BYTES
+        elif kind is dict or (kind not in _SEQUENCES and isinstance(item, Mapping)):
+            count = len(item)  # type: ignore[arg-type]
+            size += 64 + _ENTRY_BYTES * count
+            if count <= budget:
+                stack.extend(item.values())  # type: ignore[attr-defined]
+            else:
+                size += _SCALAR_BYTES * count
+        elif kind in _SEQUENCES or isinstance(item, (list, tuple, set, frozenset)):
+            count = len(item)  # type: ignore[arg-type]
+            size += 56 + _ITEM_BYTES * count
+            if count <= budget:
+                stack.extend(item)  # type: ignore[arg-type]
+            else:
+                size += _SCALAR_BYTES * count
+        else:
+            size += 64  # an arbitrary object: only its presence can be counted
+    return size
+
 
 @dataclass(frozen=True)
 class Record:
@@ -145,6 +194,39 @@ class Record:
         this avoids the generated ``__init__`` for the same reason as :meth:`_of`.
         """
         return Record._of({**self.__dict__, **changes})
+
+    def _approx_bytes(self) -> int:
+        """Estimate the memory this record holds while it is retained (DIAG-016).
+
+        A fixed allowance plus what the record carries: the text of ``message``, and
+        the strings, bytes and containers in ``metadata``, ``error`` and ``hint``.
+        ``resource`` is shared between records and not counted. It is an estimate for
+        bounding a buffer, not an allocator measurement: an arbitrary object counts for
+        its presence only.
+        """
+        fields = self.__dict__
+        size = _RECORD_BYTES
+        metadata = fields.get("metadata")
+        if metadata:
+            # The common case inline: a few short strings and numbers.
+            for item in metadata.values():
+                kind = type(item)
+                if kind is str:
+                    size += _ENTRY_BYTES + len(item)
+                elif kind in _SCALARS:
+                    size += _ENTRY_BYTES
+                else:
+                    size += _ENTRY_BYTES + _weigh(item)
+        error = fields.get("error")
+        if error:
+            size += _weigh(error)
+        message = fields.get("message")
+        if message:
+            size += len(message)
+        hint = fields.get("hint")
+        if hint:
+            size += _weigh(hint)
+        return size
 
     @classmethod
     def from_dict(cls, data: Mapping[str, object]) -> Record:

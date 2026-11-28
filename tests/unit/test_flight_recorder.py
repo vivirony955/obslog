@@ -983,7 +983,7 @@ def test_a_forked_child_starts_clean() -> None:
     rig.log.error("parent.boom")  # leaves an incident open in the parent
     parent_lock = rig.recorder._lock
 
-    rig.recorder._reset_after_fork()  # what the fork hook runs in the child
+    rig.recorder._after_fork()  # what the fork hook runs in the child
 
     assert rig.recorder._lock is not parent_lock
     stats = rig.recorder.stats()

@@ -34,6 +34,7 @@ from obslog import testing as testing
 from obslog.api.levels import Level
 from obslog.api.logger import Logger
 from obslog.core.context import context, propagate
+from obslog.core.hooks import install_hooks
 from obslog.core.lazy import Lazy, lazy
 from obslog.core.provider import (
     Telemetry,
@@ -62,6 +63,7 @@ __all__ = [
     "flush",
     "formats",
     "get_logger",
+    "install_hooks",
     "integrations",
     "lazy",
     "new_id",

@@ -34,11 +34,13 @@ _ALLOWED_KEYS = frozenset(
         "resource",
         "capture_level",
         "incident_dir",
+        "incident_delivery",
         "capture_caller",
     }
 )
 _VALID_FORMATS = frozenset({"auto", "json", "console"})
 _VALID_SINKS = frozenset({"stderr", "stdout", "file"})
+_VALID_DELIVERIES = frozenset({"inline", "background"})
 _TRUE = frozenset({"1", "true", "yes", "on"})
 _FALSE = frozenset({"0", "false", "no", "off", ""})
 
@@ -52,7 +54,9 @@ class Config:
     ``capture_level`` and ``incident_dir`` switch on the flight recorder (CFG-009):
     ``level`` stays what is shipped as it happens, ``capture_level`` (at or below it) is
     what is retained and released when an execution fails, and ``incident_dir`` is where
-    an incident document is written for each failure.
+    an incident document is written for each failure. ``incident_delivery`` chooses
+    whether incident handlers run on the emitting thread (``inline``, the default) or on
+    the recorder's own thread (``background``; DIAG-017).
 
     ``redact`` lists keys to mask; ``redact_secrets`` also masks credential shapes that
     are recognizable on sight. ``capture_caller`` records each log call's source
@@ -71,6 +75,7 @@ class Config:
     resource: Mapping[str, object] = field(default_factory=dict)
     capture_level: str | None = None
     incident_dir: str | None = None
+    incident_delivery: str = "inline"
     capture_caller: bool = False
 
     @classmethod
@@ -115,6 +120,12 @@ class Config:
 
         capture_level = cls._coerce_capture_level(data.get("capture_level"), level)
         incident_dir = cls._coerce_path("incident_dir", data.get("incident_dir"))
+        incident_delivery = str(data.get("incident_delivery", "inline"))
+        if incident_delivery not in _VALID_DELIVERIES:
+            raise ValueError(
+                f"invalid incident_delivery {incident_delivery!r}; "
+                f"valid: {sorted(_VALID_DELIVERIES)}"
+            )
         if (capture_level is not None or incident_dir is not None) and sample_rate < 1.0:
             raise ValueError(
                 "sample_rate cannot be combined with capture_level/incident_dir: sampling "
@@ -135,6 +146,7 @@ class Config:
             resource=dict(resource),
             capture_level=capture_level,
             incident_dir=incident_dir,
+            incident_delivery=incident_delivery,
             capture_caller=cls._coerce_flag("capture_caller", data.get("capture_caller", False)),
         )
 
@@ -224,7 +236,12 @@ def resolve_components(config: Config) -> ResolvedConfig:
     level = config.level
     if config.capture_level is not None or config.incident_dir is not None:
         handler = IncidentDirectory(config.incident_dir) if config.incident_dir else None
-        sink = FlightRecorder(sink, live_level=config.level, on_incident=handler)
+        sink = FlightRecorder(
+            sink,
+            live_level=config.level,
+            on_incident=handler,
+            delivery=config.incident_delivery,
+        )
         if config.capture_level is not None:
             level = config.capture_level
 

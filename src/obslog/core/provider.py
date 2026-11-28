@@ -13,9 +13,7 @@ from __future__ import annotations
 import contextlib
 import os
 import socket
-import sys
 import threading
-import time
 from collections.abc import Iterable, Mapping
 from datetime import datetime
 from typing import Callable
@@ -23,15 +21,14 @@ from typing import Callable
 from obslog.api.levels import Level
 from obslog.api.logger import Logger
 from obslog.api.protocols import Clock, IdGenerator, Processor, Sink
+from obslog.core import forksafe
 from obslog.core.clock import SystemClock
 from obslog.core.ids import default_id_generator
+from obslog.core.notices import Notices
 from obslog.core.record import Record
 from obslog.sinks.multi import Multi
 from obslog.sinks.pipeline import Pipeline
 from obslog.sinks.stream import Stream
-
-#: Seconds between two stderr notices about the same failing sink.
-_NOTICE_INTERVAL = 5.0
 
 
 def _coerce_threshold(level: Level | str | int) -> int:
@@ -93,25 +90,11 @@ class _Notices:
     """
 
     def __init__(self) -> None:
-        # sink type name -> [earliest time of the next notice, failures since the last]
-        self._state: dict[str, list[float]] = {}
+        self._notices = Notices()
 
     def __call__(self, sink: Sink, exc: Exception) -> None:
         name = type(sink).__name__
-        now = time.monotonic()
-        state = self._state.setdefault(name, [0.0, 0.0])
-        if now < state[0]:
-            state[1] += 1
-            return
-        unreported = int(state[1])
-        state[0] = now + _NOTICE_INTERVAL
-        state[1] = 0
-        more = f" (and {unreported} more since the last notice)" if unreported else ""
-        with contextlib.suppress(Exception):
-            print(
-                f"[obslog] sink {name} failed: {type(exc).__name__}: {exc}{more}",
-                file=sys.stderr,
-            )
+        self._notices(name, f"sink {name} failed: {type(exc).__name__}: {exc}")
 
 
 class Telemetry:
@@ -154,6 +137,8 @@ class Telemetry:
         self._notices = _Notices()
         self._capture_caller = False
         self._sink_errors = 0
+        self._pid = os.getpid()
+        forksafe.track(self)
         self._reconfigure(
             level=level,
             sinks=sinks,
@@ -182,6 +167,7 @@ class Telemetry:
             self._threshold = _coerce_threshold(level)
             self._sinks = _compose_sinks(sinks, processors)
             self._resource = dict(resource) if resource is not None else _default_resource()
+            self._pid = os.getpid()
             self._clock = clock if clock is not None else SystemClock()
             # A clock may offer a faster ``timestamp()``; otherwise format ``now()``.
             fast = getattr(self._clock, "timestamp", None)
@@ -269,6 +255,16 @@ class Telemetry:
     def get_logger(self, name: str | None = None) -> Logger:
         """Return a logger bound to this provider (API-013)."""
         return Logger(self, name or "obslog", {})
+
+    def _after_fork(self) -> None:
+        # A reconfiguration in progress on another thread at the fork never finishes.
+        self._lock = threading.Lock()
+        # Every worker of a pre-fork server would otherwise report its parent's pid,
+        # and records of different processes would be taken for one (FR-031).
+        resource = self._resource
+        if resource.get("process.pid") == self._pid:
+            self._resource = {**resource, "process.pid": os.getpid()}
+        self._pid = os.getpid()
 
     # -- capture support (used by obslog.testing) --------------------------
 

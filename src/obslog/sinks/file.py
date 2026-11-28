@@ -10,7 +10,11 @@ Every record is flushed as it is written, so a crash loses nothing that was emit
 Wrap the sink in :class:`~obslog.sinks.batching.Batching` to trade that for throughput:
 a batch is written and flushed once.
 
-Rotation assumes one writing process per file. Give each process its own path.
+Rotation assumes one writing process per file. Give each process its own path: a
+``{pid}`` in the path is replaced by the id of the writing process, and a process
+forked from this one (a worker of a pre-fork server) opens a file of its own
+(NFR-MAINT-007). Without ``{pid}`` a forked child keeps appending to the same file;
+each line is written whole, but do not combine that with rotation.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 from obslog.api.protocols import Formatter
+from obslog.core import forksafe
 from obslog.core.record import Record
 from obslog.formatters._json import JsonFormatter
 
@@ -31,7 +36,8 @@ class File:
     """A sink that writes one formatted line per record to a rotating file.
 
     Args:
-        path: File to append to. Missing parent directories are created.
+        path: File to append to. Missing parent directories are created. ``{pid}``
+            in it is replaced by the id of the writing process.
         format: Formatter for each record; deterministic JSON when omitted.
         max_bytes: Rotate before the file would grow past this size. ``0`` never
             rotates.
@@ -51,7 +57,8 @@ class File:
             raise ValueError(f"max_bytes must be >= 0, got {max_bytes}")
         if backups < 0:
             raise ValueError(f"backups must be >= 0, got {backups}")
-        self._path = Path(path)
+        self._template = os.fspath(path)
+        self._path = self._resolve()
         self._format: Formatter = format if format is not None else JsonFormatter()
         self._max_bytes = max_bytes
         self._backups = backups
@@ -60,6 +67,7 @@ class File:
         self._size = 0
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._open()  # fail now, not on the first record, if the path is not writable
+        forksafe.track(self)
 
     @property
     def path(self) -> Path:
@@ -96,6 +104,19 @@ class File:
             self._file.write(data)
             self._file.flush()
             self._size += len(data)
+
+    def _resolve(self) -> Path:
+        return Path(self._template.replace("{pid}", str(os.getpid())))
+
+    def _after_fork(self) -> None:
+        self._lock = threading.Lock()
+        resolved = self._resolve()
+        if resolved != self._path:
+            # The parent's handle stays the parent's; this process gets its own file.
+            self._file = None
+            self._path = resolved
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            self._open()
 
     def _open(self) -> None:
         # Binary append: exact byte counts, and "\n" stays "\n" on every platform.
