@@ -226,7 +226,8 @@ def test_configured_recorder_end_to_end(tmp_path: Path, capsys: pytest.CaptureFi
     document = json.loads(path.read_text(encoding="utf-8"))
     assert document["fingerprint"] == "charge.failed:GW_TIMEOUT"
     assert [record["event"] for record in document["records"]] == ["gateway.call", "charge.failed"]
-    assert "4111" not in path.read_text(encoding="utf-8")
+    # The whole secret: a bare "4111" can occur by chance in the document's hex digests.
+    assert "4111-1111" not in path.read_text(encoding="utf-8")
 
 
 # -- file sink, redaction and caller options (CFG-010) ---------------------
