@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import re
 from collections.abc import Awaitable, Iterable, Mapping
-from contextlib import AbstractContextManager, nullcontext
 from typing import TYPE_CHECKING, Any, Callable, Union
 
 from obslog.core.context import context
@@ -122,9 +121,6 @@ class ASGICorrelationMiddleware:
             fields["trace_id"] = trace_id
 
         header = self._incident_header
-        watching: AbstractContextManager[list[str]] = (
-            watch_incidents() if header is not None else nullcontext([])
-        )
         status: list[object] = []
 
         async def observe(message: dict[str, Any]) -> None:
@@ -140,7 +136,7 @@ class ASGICorrelationMiddleware:
                     }
             await send(message)
 
-        with watching as raised:
+        with watch_incidents() as raised:
             if not self._access_log:
                 with context(execution_id=self._generate(), **fields):
                     await self._app(scope, receive, observe)

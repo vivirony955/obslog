@@ -117,7 +117,7 @@ def install_hooks(
 
         restore.append(undo_thread_hook)
 
-    chosen = _default_signals() if signals is None else tuple(signals)
+    chosen: tuple[int, ...] = _default_signals() if signals is None else tuple(signals)
     if chosen and threading.current_thread() is threading.main_thread():
         for number in chosen:
             restore.append(_install_signal(signal.Signals(number), target, timeout))

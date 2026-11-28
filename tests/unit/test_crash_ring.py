@@ -44,7 +44,7 @@ def test_a_full_ring_keeps_the_newest_records(tmp_path: Path) -> None:
     kept = [record.metadata["n"] for record in read_ring(ring.path)]  # type: ignore[index]
     assert kept[-1] == 499
     assert kept == sorted(kept)
-    assert 40 < len(kept) < 500
+    assert 20 < len(kept) < 500  # how many fit depends on the platform's record sizes
     assert ring.stats()["wrapped"] > 0
 
 

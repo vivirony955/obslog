@@ -294,6 +294,7 @@ def test_stored_records_round_trip(
 # A secret the way credentials look: one token, no whitespace or delimiters. (An
 # unquoted value containing a space cannot be delimited by anyone; quote it or mask
 # it by key.)
+_TEXT_FIELDS = ("message", "error", "metadata", "tags", "hint")
 _token = st.text(alphabet=string.ascii_letters + string.digits + "-_.~+/", min_size=6, max_size=24)
 _filler = st.text(alphabet=string.ascii_lowercase + " ", max_size=12)
 _embedding = st.sampled_from(
@@ -330,4 +331,8 @@ def test_redaction_never_leaks_a_secret_embedded_in_text(
         log.error("failed", error=exc, message=text, note=text, tags=[text], hint={"why": text})
     [record] = sink.records
 
-    assert secret not in obslog.formats.json().format(record)
+    # Look where text is carried. Timestamps and generated ids are digits and hex, and a
+    # secret made of those can match them by chance without anything having leaked.
+    document = record.to_dict()
+    carried = {name: document[name] for name in _TEXT_FIELDS if name in document}
+    assert secret not in jsonsafe.dumps(carried)
